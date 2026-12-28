@@ -1,0 +1,10 @@
+bazel-*
+/out/
+*.onnx
+*.bin
+*.pt
+*.pth
+*.key
+*.pem
+__pycache__/
+.venv/
