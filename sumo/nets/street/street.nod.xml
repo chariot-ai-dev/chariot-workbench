@@ -1,0 +1,6 @@
+<!-- S1's street (chariot-intent behaviour/scenes/nets/street.yaml), 60 m longer at each end so that a car can come into view at 60 m. -->
+<nodes>
+  <node id="w" x="-60" y="6.5"/>
+  <node id="m" x="62" y="6.5" type="traffic_light"/>
+  <node id="e" x="184" y="6.5"/>
+</nodes>

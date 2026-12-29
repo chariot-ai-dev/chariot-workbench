@@ -1,0 +1,8 @@
+# The chair's motion as this bench assumes it. NOTHING HERE IS MEASURED. The shape and the clearances are not here: they are read from
+# the chariot master's config/geometry. Replace a value when the chair's own is known, and name its source.
+speed_mps: {value: 1.2, source: "the scenes S1 to S8 of chariot-intent"}
+accel_mps2: {value: 1.0, source: "the wheelchair class of the world model (metis-worlds, semantic_world.lane)"}
+decel_mps2: {value: 1.0, source: "the same; the bench also runs with half of it"}
+turn_rate_rps: {value: 0.7, source: "a guess, near the 0.68 rad/s of chariot-intent's measured robot base"}
+turn_accel_rps2: {value: 1.5, source: "a guess"}
+delay_s: {value: 0.1, source: "a guess: from the command to the first change of speed"}

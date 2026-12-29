@@ -8,3 +8,4 @@ bazel-*
 *.pem
 __pycache__/
 .venv/
+.deps/

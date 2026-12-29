@@ -1,0 +1,18 @@
+# What the SUMO network does not say: our names for its parts, the kerbs, and the part the chair may use.
+net: street
+area: [40, 0, 84, 13]                  # x0, y0, x1, y1: the chair's map; cars drive on the whole network
+cell: 1.0                              # m, the chair's cells
+seg: 5.0                               # m, the car lanes' segments in the chair's map
+sidewalks:                             # each is one straight strip; its SUMO lanes and waiting area, in any order
+  sw_s: [e0_0, ":m_w1_0", e1_0]
+  sw_n: [w0_0, ":m_w0_0", w1_0]
+lanes:                                 # a car's way through the network, in driving order
+  e_0: [e0_1, ":m_1_0", e1_1]
+  w_0: [w0_1, ":m_0_0", w1_1]
+crossings:
+  xw:
+    lane: ":m_c0_0"
+    signal: m
+    ends:                              # a kerb without kerb_m is unknown, and unknown is impassable
+      sw_s: {kerb_m: 0.0, ramp_slope: 0.0, width_m: 4.0, source: drawn}
+      sw_n: {kerb_m: 0.0, ramp_slope: 0.0, width_m: 4.0, source: drawn}

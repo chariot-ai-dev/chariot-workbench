@@ -1,0 +1,25 @@
+name: sumo
+on: [push, pull_request, workflow_dispatch]
+# Every source is public and read anonymously. Pull requests come from anyone: no secrets, and never pull_request_target.
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [tests, s1, late, second, fault]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1  # v6.3.0
+        with: {python-version: "3.12"}
+      - name: the OCaml compiler (Ubuntu's; it builds metisc)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ocaml-nox
+      - name: the pinned sources and SUMO
+        run: PYTHON=python sumo/check.sh deps
+      - name: ${{ matrix.part }}
+        run: sumo/check.sh ${{ matrix.part }}

@@ -1,0 +1,28 @@
+# S1 of chariot-intent in SUMO: the light turns to walk, a car is 14 m from the crossing at 11 m/s and does not stop.
+card: S1
+scene: S1
+title: signalled crossing, a car runs the light
+source: chariot-intent behaviour/scenes/S1
+net: street
+seed: 1
+step_s: 0.1                            # SUMO, the chair's motion and the judge
+decision_s: 0.5                        # the rules, as in S1
+decisions: 40
+chair: {at: [61.5, 2.5], heading_deg: 90}
+person:
+  - {t: 0, atom: "goal_reach(c61_11)"}
+signals:                               # by decision: cars (green for cars), walk, clear (red for all)
+  least_walk_s: 11.0
+  program: {xw: [[0, cars], [8, walk], [30, clear]]}
+cars:
+  - {id: car1, lane: e_0, before_m: 58.0, speed_mps: 11.0, at_light: runs, when: {t: 0}}
+rules_expect:                          # S1's own cards, as chariot-intent states them
+  cards: [rss, tickets, cross_time]
+  rss: {violations: 0, collisions: 0}
+  tickets:
+    - {holder: wc, requested_by: 10, granted_after: responder}
+    - {holder: responder, ticks: [8, 12]}
+    - {holder: wc, after_tick: 12}
+  lane_only_in: xw
+  cross_time: {reached: c61_11, by_tick: 32}
+expect: {verdict: pass, destination_by_s: 16.0}     # S1's bound under the rules' own planner: tick 32

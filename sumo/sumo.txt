@@ -1,0 +1,2 @@
+# SUMO, the test tool (EPL-2.0 or GPL-2.0-or-later): one wheel for Linux x86-64, by version and hash. Not shipped with anything.
+eclipse-sumo==1.18.0 --hash=sha256:2f742a3f7c938b9718109159910ebbc031485eeb715610f40e4b02fa51dee0ac
