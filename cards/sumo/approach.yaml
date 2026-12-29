@@ -1,0 +1,20 @@
+# A longer way at full speed along the kerb, then the turn towards the crossing: the leg ends there.
+card: approach
+scene: S5
+title: along the sidewalk to a crossing
+source: chariot-intent behaviour/scenes/S5
+net: street
+seed: 1
+step_s: 0.1                            # SUMO, the chair's motion and the judge
+decision_s: 0.5                        # the rules
+decisions: 60
+chair: {at: [44.5, 1.5], heading_deg: 0}
+person:
+  - {t: 0, atom: "goal_reach(c61_11)"}
+signals:
+  program: {xw: [[0, walk]]}
+cars: []
+rules_expect:
+  cards: [leg]
+  leg: {ends: crossing, zone: sw_s, by_tick: 50}
+expect: {verdict: pass, hands_over: {why: crossing, by_s: 25.0}}

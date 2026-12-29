@@ -5,9 +5,10 @@
 #   sumo/check.sh deps       fetch the commits of sources.pin into $BENCH_DEPS, the Metis toolchain of chariot-intent, and SUMO by hash
 #   sumo/check.sh tests      the bench's own tests; a skipped test is a failure
 #   sumo/check.sh s1         S1 twice, with an identical record; its table beside chariot-intent's record is the committed one
-#   sumo/check.sh late       the cars that come late; the known failures fail exactly as their cards say
-#   sumo/check.sh second     the second car
-#   sumo/check.sh fault      in a copy of the rules, the check of the cars before setting off is taken out: a card must fail
+#   sumo/check.sh late       the cars that come late and the second car, the chair by itself; and the longer way along the kerb
+#   sumo/check.sh person     the same late cars while a person drives the chair across
+#   sumo/check.sh fault      three faults, each in a copy of the rules: a crossing counts as ground for walking; the end of the leg is not reported;
+#                            the brake for a car comes through while a person drives
 #
 # Needs git, make, an OCaml compiler (ocaml-nox) and Python 3.12 (PYTHON=<interpreter>). BENCH_DEPS defaults to sumo/.deps, OUT to its out/.
 # JOBS cases run side by side (default 2). SOURCES: where the repositories of sources.pin are (default https://github.com/chariot-ai-dev).
@@ -85,34 +86,44 @@ s1() {
   echo "S1's table: as committed"
 }
 
-late() { all_cases late-car late; }
-second() { all_cases second-car second; }
+late() { all_cases late-car late; all_cases second-car late; play approach late; }
+person() { all_cases late-car-person person; }
 
-fault() {
-  local copy=$OUT/fault-rules rule='^  commit_signalled \[dyn\] : '
+# planted NAME FILE FROM TO CARD CASE LIMITS: with FROM replaced by TO in a copy of the rules, the case must fail on exactly LIMITS
+planted() {
+  local copy=$OUT/fault-$1 code=0
   rm -rf "$copy"
   mkdir -p "$copy"
   cp -r "$CHARIOT_INTENT/." "$copy"
-  rm -rf "$copy/domains/build"
-  sed -i "/$rule/s/ \* \\\$pairs_safe//" "$copy/domains/wc_domain.llp"
-  if grep "$rule" "$copy/domains/wc_domain.llp" | grep -q pairs_safe || ! grep -q "$rule" "$copy/domains/wc_domain.llp"; then
-    echo "check.sh: the fault was not planted" >&2
-    exit 1
-  fi
-  local code=0
-  CHARIOT_INTENT=$copy play second-car fault --case second-car-before || code=$?
-  "$PY" - "$OUT/fault/second-car-before/result.json" <<'P'
+  "$PY" - "$copy/$2" "$3" "$4" <<'P'
+import pathlib, sys
+p, old, new = pathlib.Path(sys.argv[1]), sys.argv[2], sys.argv[3]
+t = p.read_text()
+if t.count(old) != 1:
+    sys.exit("check.sh: the fault was not planted")
+p.write_text(t.replace(old, new))
+P
+  CHARIOT_INTENT=$copy play "$5" "fault-$1-out" --case "$6" || code=$?
+  [ "$code" = 1 ]
+  "$PY" - "$OUT/fault-$1-out/$6/result.json" "$7" <<'P'
 import json, sys
 r = json.load(open(sys.argv[1]))
 print("the planted fault: %s, failed %s" % (r["status"], r["failed"]))
-sys.exit(0 if r["status"] == "fail" and "entered_without_walk" in r["failed"] else 1)
+sys.exit(0 if sorted(r["failed"]) == sorted(sys.argv[2].split()) else 1)
 P
-  [ "$code" = 1 ]
+}
+
+fault() {
+  planted ground world/ground.py 'WALK = ("sidewalk", ' 'WALK = ("sidewalk", "crossing", ' S1 S1 "on_road_by_itself hands_over_s"
+  planted silent world/motion.py 'end = self._leg_end()' 'end = None' S1 S1 hands_over_s
+  planted brakes world/motion.py $'if self.person:\n            return "person"' \
+    $'if self.person and self.r["fold"]["resp_lon"] != "brake_min":\n            return "person"' \
+    late-car-person late-car-person-runs-30-far "on_road_by_itself commands_while_person_drives destination_s"
 }
 
 case ${1:-all} in
   deps) deps ;;
-  tests | s1 | late | second | fault) use_deps; "$1" ;;
-  all) deps; use_deps; tests; s1; late; second; fault; echo "check.sh: all passed" ;;
-  *) sed -n '2,14s/^# \{0,1\}//p' "$0"; exit 2 ;;
+  tests | s1 | late | person | fault) use_deps; "$1" ;;
+  all) deps; use_deps; tests; s1; late; person; fault; echo "check.sh: all passed" ;;
+  *) sed -n '2,15s/^# \{0,1\}//p' "$0"; exit 2 ;;
 esac

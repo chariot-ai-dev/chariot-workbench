@@ -1,5 +1,5 @@
 """route: the way to a destination, behind an interface. The product's planner will take the place of ByZones; the bench asks it for
-nothing but the zones to pass, in order. Inside a zone the chair's image finds its own way."""
+nothing but the zones to pass, in order. The chair drives itself only between roads, so what it is given is a list of legs."""
 from collections import deque
 
 
@@ -29,3 +29,16 @@ class ByZones:
                     prev[n] = z
                     q.append(n)
         raise NoWay("no way from %s to %s that the chair can pass" % (a, b))
+
+
+def legs(net, way):
+    """WAY as [(who, [zone, ...])]: `chair` for each part the chair drives itself, `person` for each road between them. The chair stops at the
+    end of its leg; a person takes it over the road and starts it again."""
+    out = []
+    for z in way:
+        who = "person" if z in net.crossings else "chair"
+        if out and out[-1][0] == who:
+            out[-1][1].append(z)
+        else:
+            out.append((who, [z]))
+    return out

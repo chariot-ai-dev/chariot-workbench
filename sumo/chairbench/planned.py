@@ -4,7 +4,6 @@ from what SUMO and the chair's motion change.
   python -m chairbench.planned S1 OUT.jsonl"""
 import json
 import sys
-import tempfile
 from pathlib import Path
 
 from . import run
@@ -12,9 +11,7 @@ from . import run
 
 def main(scene, out):
     from world import live
-    with tempfile.TemporaryDirectory(prefix="chairbench-") as wd:
-        run.own_image(live, Path(wd) / "image")
-        w, _, _ = live.play(Path(run.INTENT) / "scenes" / scene / ("%s.atoms" % scene), planned=True)
+    w, _, _ = live.play(Path(run.INTENT) / "scenes" / scene / ("%s.atoms" % scene), planned=True)
     Path(out).write_text(run.dumps(json.loads(json.dumps(w.rec))))
 
 

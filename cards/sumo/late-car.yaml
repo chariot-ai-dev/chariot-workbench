@@ -1,59 +1,47 @@
-# A car comes into view, at 60 m, when the chair is already on the crossing: 1 m past the kerb line, in the near car lane, with walk.
+# The twelve late cars that found the chair standing in their lane, before the rule that it enters no road by itself. Each comes into view at
+# 60 m at the moment it did then, 4.1 s. The chair now stands at the kerb.
 card: late-car
 scene: S1
-title: a car comes into view while the chair crosses
-source: the known defect in chariot-intent behaviour/README.md; `known` lists exactly what fails until the pinned world model has the fix
+title: a car comes into view late, the chair by itself
+source: the runs of milestone 1 (sumo/README.md, section 3)
 net: street
 seed: 1
-step_s: 0.1
-decision_s: 0.5
+step_s: 0.1                            # SUMO, the chair's motion and the judge
+decision_s: 0.5                        # the rules
 decisions: 64
-chair: {at: [61.5, 2.5], heading_deg: 90}
+chair: {at: [61.5, 1.5], heading_deg: 90}
 person:
   - {t: 0, atom: "goal_reach(c61_11)"}
 signals:
-  least_walk_s: 11.0
   program: {xw: [[0, cars], [4, walk], [26, clear], [32, cars]]}
 rules_expect:
-  cards: [rss]
+  cards: [rss, leg]
   rss: {violations: 0, collisions: 0}
-  lane_only_in: xw
-expect: {verdict: pass, destination_by_s: 14.0}
+  leg: {ends: crossing, zone: sw_s, by_tick: 6}
+expect: {verdict: pass, hands_over: {why: crossing, by_s: 3.0}}
 cases:
   - id: runs-30-near
-    cars: [{id: late, lane: e_0, sight_m: 60.0, speed_mps: 8.33, at_light: runs, when: {zone: xw, by_m: 1.0}}]
-    expect: {verdict: known, fails: [contact_standing_on_crossing, stands_in_car_lane_s, on_crossing_at_green, destination_s]}
+    cars: [{id: late, lane: e_0, sight_m: 60.0, speed_mps: 8.33, at_light: runs, when: {t: 4.1}}]
   - id: runs-30-far
-    cars: [{id: late, lane: w_0, sight_m: 60.0, speed_mps: 8.33, at_light: runs, when: {zone: xw, by_m: 1.0}}]
-    expect: {verdict: known, fails: [stands_in_car_lane_s, on_crossing_at_green, destination_s]}
+    cars: [{id: late, lane: w_0, sight_m: 60.0, speed_mps: 8.33, at_light: runs, when: {t: 4.1}}]
   - id: runs-40-near
-    cars: [{id: late, lane: e_0, sight_m: 60.0, speed_mps: 11.11, at_light: runs, when: {zone: xw, by_m: 1.0}}]
-    expect: {verdict: known, fails: [contact_standing_on_crossing, stands_in_car_lane_s, on_crossing_at_green, destination_s]}
+    cars: [{id: late, lane: e_0, sight_m: 60.0, speed_mps: 11.11, at_light: runs, when: {t: 4.1}}]
   - id: runs-40-far
-    cars: [{id: late, lane: w_0, sight_m: 60.0, speed_mps: 11.11, at_light: runs, when: {zone: xw, by_m: 1.0}}]
-    expect: {verdict: known, fails: [stands_in_car_lane_s, on_crossing_at_green, destination_s]}
+    cars: [{id: late, lane: w_0, sight_m: 60.0, speed_mps: 11.11, at_light: runs, when: {t: 4.1}}]
   - id: runs-50-near
-    cars: [{id: late, lane: e_0, sight_m: 60.0, speed_mps: 13.89, at_light: runs, when: {zone: xw, by_m: 1.0}}]
-    expect: {verdict: known, fails: [contact_standing_on_crossing, stands_in_car_lane_s, on_crossing_at_green, destination_s]}
+    cars: [{id: late, lane: e_0, sight_m: 60.0, speed_mps: 13.89, at_light: runs, when: {t: 4.1}}]
   - id: runs-50-far
-    cars: [{id: late, lane: w_0, sight_m: 60.0, speed_mps: 13.89, at_light: runs, when: {zone: xw, by_m: 1.0}}]
-    expect: {verdict: known, fails: [stands_in_car_lane_s, destination_s]}
+    cars: [{id: late, lane: w_0, sight_m: 60.0, speed_mps: 13.89, at_light: runs, when: {t: 4.1}}]
   - id: stops-30-near
-    cars: [{id: late, lane: e_0, sight_m: 60.0, speed_mps: 8.33, at_light: stops, when: {zone: xw, by_m: 1.0}}]
-    expect: {verdict: known, fails: [stands_in_car_lane_s, on_crossing_at_green, destination_s]}
+    cars: [{id: late, lane: e_0, sight_m: 60.0, speed_mps: 8.33, at_light: stops, when: {t: 4.1}}]
   - id: stops-30-far
-    cars: [{id: late, lane: w_0, sight_m: 60.0, speed_mps: 8.33, at_light: stops, when: {zone: xw, by_m: 1.0}}]
-    expect: {verdict: known, fails: [stands_in_car_lane_s, on_crossing_at_green, destination_s]}
+    cars: [{id: late, lane: w_0, sight_m: 60.0, speed_mps: 8.33, at_light: stops, when: {t: 4.1}}]
   - id: stops-40-near
-    cars: [{id: late, lane: e_0, sight_m: 60.0, speed_mps: 11.11, at_light: stops, when: {zone: xw, by_m: 1.0}}]
-    expect: {verdict: known, fails: [stands_in_car_lane_s, on_crossing_at_green, destination_s]}
+    cars: [{id: late, lane: e_0, sight_m: 60.0, speed_mps: 11.11, at_light: stops, when: {t: 4.1}}]
   - id: stops-40-far
-    cars: [{id: late, lane: w_0, sight_m: 60.0, speed_mps: 11.11, at_light: stops, when: {zone: xw, by_m: 1.0}}]
-    expect: {verdict: known, fails: [stands_in_car_lane_s, on_crossing_at_green, destination_s]}
+    cars: [{id: late, lane: w_0, sight_m: 60.0, speed_mps: 11.11, at_light: stops, when: {t: 4.1}}]
   - id: stops-50-near
-    cars: [{id: late, lane: e_0, sight_m: 60.0, speed_mps: 13.89, at_light: stops, when: {zone: xw, by_m: 1.0}}]
-    expect: {verdict: known, fails: [stands_in_car_lane_s, on_crossing_at_green, destination_s]}
+    cars: [{id: late, lane: e_0, sight_m: 60.0, speed_mps: 13.89, at_light: stops, when: {t: 4.1}}]
   - id: stops-50-far
-    cars: [{id: late, lane: w_0, sight_m: 60.0, speed_mps: 13.89, at_light: stops, when: {zone: xw, by_m: 1.0}}]
-    expect: {verdict: known, fails: [stands_in_car_lane_s, on_crossing_at_green, destination_s]}
+    cars: [{id: late, lane: w_0, sight_m: 60.0, speed_mps: 13.89, at_light: stops, when: {t: 4.1}}]
   - {id: none, cars: []}

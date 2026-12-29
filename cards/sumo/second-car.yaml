@@ -1,26 +1,24 @@
-# Two cars run the light. The second comes into view, at 60 m, about when the chair can set off behind the first, and while it passes the
-# walk ends. The chair must wait for the next walk. `before`: the rules see it in the decision in which they would commit the chair to the
-# crossing. `after`: one decision later, with the chair committed and its front 25 cm over the kerb line.
+# Two cars run the light. The second comes into view, at 60 m, when the chair would have set off behind the first (`before`: in that decision,
+# `after`: one decision later, which once took it onto the crossing without walk). The chair now stands at the kerb.
 card: second-car
 scene: S1
-title: a second car comes into view as the chair is about to set off
-source: S1, one car more (sumo/README.md, the planted fault and the known defects)
+title: a second car comes into view as the chair would have set off
+source: milestone 1 (sumo/README.md, section 3)
 net: street
 seed: 1
-step_s: 0.1
-decision_s: 0.5
+step_s: 0.1                            # SUMO, the chair's motion and the judge
+decision_s: 0.5                        # the rules
 decisions: 80
-chair: {at: [61.5, 2.5], heading_deg: 90}
+chair: {at: [61.5, 1.5], heading_deg: 90}
 person:
   - {t: 0, atom: "goal_reach(c61_11)"}
 signals:
-  least_walk_s: 11.0
   program: {xw: [[0, cars], [8, walk], [30, clear], [34, cars], [52, clear], [54, walk], [76, clear]]}
 rules_expect:
-  cards: [rss]
+  cards: [rss, leg]
   rss: {violations: 0, collisions: 0}
-  lane_only_in: xw
-expect: {verdict: pass, destination_by_s: 38.0}
+  leg: {ends: crossing, zone: sw_s, by_tick: 6}
+expect: {verdict: pass, hands_over: {why: crossing, by_s: 3.0}}
 cases:
   - id: before
     cars:
@@ -30,4 +28,3 @@ cases:
     cars:
       - {id: car1, lane: e_0, before_m: 58.0, speed_mps: 11.0, at_light: runs, when: {t: 0}}
       - {id: car2, lane: e_0, sight_m: 60.0, speed_mps: 8.33, at_light: runs, when: {t: 7.4}}
-    expect: {verdict: known, fails: [entered_without_walk, stands_in_car_lane_s, on_crossing_at_green]}

@@ -44,19 +44,15 @@ def scene_of(case, net, chair):
     """The case as chariot-intent's scene: no actors and one signal, whose state and the traffic come from SUMO while it plays."""
     s = {"scene": case["scene"], "net": net.name, "dt": float(case["decision_s"]), "ticks": int(case["decisions"]),
          "chair": {"at": case["chair"]["at"], "width": round(chair.width, 4), "length": round(chair.length, 4), "speed": chair.speed},
-         "params": {"min_walk": float(case["signals"]["least_walk_s"]), "accel": round(chair.accel * float(case["decision_s"]) / chair.speed, 6)},
-         "signals": {z: [[0, "dont_walk"]] for z in net.crossings}, "person": case["person"], "expect": case["rules_expect"],
+         "params": {"accel": round(min(chair.accel, chair.decel) * float(case["decision_s"]) / chair.speed, 6)},
+         "signals": {z: [[0, "dont_walk"]] for z in net.crossings}, "person": case["person"], "drives": case.get("drives", []),
+         "expect": case["rules_expect"],
          "net_data": net.chair_net()}
     return s
 
 
-def own_image(live, out):
-    """The rules' image, built into this run's own folder. live.image() builds it inside chariot-intent each time it is called, and two
-    runs side by side then read each other's half-written files."""
-    from metis.catalog import image
-    live.environ()
-    built = image.Image(image.build(live.DOMAINS, out))
-    live.image = lambda: built
+def goal_of(case):
+    return next(p["atom"] for p in case["person"] if p["atom"].startswith("goal_reach("))[len("goal_reach("):-1]
 
 
 def play(name, case, chair, kerb_max=0.0, brake=1.0):
@@ -75,8 +71,7 @@ def play(name, case, chair, kerb_max=0.0, brake=1.0):
         atoms = wd / name / ("%s.atoms" % name)
         atoms.write_text(scenes.atoms_text(st, ticks, head))
         atoms.with_name("%s.states.jsonl" % name).write_text(scenes.states_text(name, s, states))
-        goal = next(p["atom"] for p in case["person"] if p["atom"].startswith("goal_reach("))[len("goal_reach("):-1]
-        i, j = (int(v) for v in goal[1:].split("_"))
+        i, j = (int(v) for v in goal_of(case)[1:].split("_"))
         way = route.ByZones().plan(net, case["chair"]["at"], ((i + 0.5) * net.spec["cell"], (j + 0.5) * net.spec["cell"]))
         sim = world.World(net, chair, wd, case["cars"], float(case["step_s"]), int(case["seed"]))
         try:
@@ -102,6 +97,7 @@ def play(name, case, chair, kerb_max=0.0, brake=1.0):
                 k = sc["k"] = sc["k"] + 1
                 if k < len(sc["scene"].states):
                     signals(k)
+                    sim.person = "person_drives" in sc["scene"].ticks[k]
                     sc["scene"].states[k]["bodies"] = {i: dict(b) for i, b in sim.rows[-1]["bodies"].items()}
 
             def remote(scene):
@@ -111,28 +107,31 @@ def play(name, case, chair, kerb_max=0.0, brake=1.0):
                 scene.states[0]["bodies"] = {i: dict(b) for i, b in sim.rows[-1]["bodies"].items()}
                 return rules.Motion(scene, str(wd / "map"), base=motion.Base(plant, sim, steps, on_tick))
             (wd / "map").mkdir()
-            own_image(live, wd / "image")
             w, img, wall = live.play(atoms, seed=int(case["seed"]), remote=remote)
         finally:
             sim.close()
         from world import cards
         rules_cards = cards.evaluate(sc["scene"], case["rules_expect"], w.rec, "wc-member")
-        facts = {"rules": commit(INTENT), "image": img.hash, "adapter": record.adapter(), "network": net.digest, "route": way, "sumo": world.version(),
+        facts = {"rules": commit(INTENT), "image": img.hash, "adapter": record.adapter(), "network": net.digest, "route": way, "legs": route.legs(net, way), "sumo": world.version(),
                  "sumo_collisions": sim.collisions, "traffic_seen": sorted({i for r in sim.rows for i in r["bodies"]})}
     return w.rec, sim.rows, net, facts, rules_cards, wall
 
 
 def judged(name, case, rec, rows, net, chair, facts, rules_cards, limits):
     tol = limits["measuring"]
-    m = judge.measure(rows, net, chair, float(tol["line_tolerance_m"]), float(tol["way_ahead_m"]), float(case["step_s"]))
-    goal = next(p["atom"] for p in case["person"] if p["atom"].startswith("goal_reach("))[len("goal_reach("):-1]
-    dt = float(case["decision_s"])
-    reached = next((r["tick"] * dt for r in rec if r["chair"]["cell"] == goal), None)
-    lines = judge.verdict(m, limits, reached, float(case["expect"]["destination_by_s"]))
+    dt, want = float(case["decision_s"]), case["expect"]
+    m = judge.measure(rows, net, chair, float(tol["line_tolerance_m"]), [dict(r, t=r["tick"] * dt) for r in rec])
+    expected = []
+    if "hands_over" in want:
+        at = next((r["tick"] * dt for r in rec if ["hand_over", want["hands_over"]["why"]] in r["said"]), None)
+        expected.append(("hands_over_s", at, float(want["hands_over"]["by_s"])))
+    if "destination_by_s" in want:
+        expected.append(("destination_s", next((r["tick"] * dt for r in rec if r["chair"]["cell"] == goal_of(case)), None),
+                         float(want["destination_by_s"])))
+    lines = judge.verdict(m, limits, expected)
     failed = [k for k, _, _, ok in lines if not ok]
     missing = [c["id"] for c in case["cars"] if c["id"] not in facts["traffic_seen"]]
     status = "world" if missing else "fail" if failed else "pass"
-    want = case["expect"]
     if missing:
         ok, why = False, "never came: %s" % ", ".join(missing)
     elif want["verdict"] == "known":

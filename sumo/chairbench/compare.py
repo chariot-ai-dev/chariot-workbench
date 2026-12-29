@@ -42,9 +42,8 @@ def facts(rec):
         out.append(("%s holds%s" % (h or "nobody", "" if seen[h] == 1 else ", time %d" % seen[h]), "%d-%d" % (a, b)))
     brake = [r["tick"] for r in rec if r["fold"]["resp_lon"] == "brake_min"]
     out.append(("the car asks for a brake", "%d-%d" % (brake[0], brake[-1]) if brake else "never"))
-    for name, rule in (("responder stands down", "stand_down"), ("commits to the crossing", "commit_signalled"), ("on the crossing", "entered"),
-                       ("off the crossing", "cleared"), ("arrives", "arrive")):
-        out.append((name, _fired(rec, rule)))
+    out += [("starts", _fired(rec, "reach")), ("hands over", _fired(rec, "hand_over")), ("says why", ", ".join(w[1] for r in rec for w in r["said"]) or "-"),
+            ("stands at y", round(rec[-1]["chair"]["y"], 2)), ("arrives", _fired(rec, "arrive"))]
     return out
 
 

@@ -39,6 +39,7 @@ class World:
         self.cars = [dict(c) for c in cars]
         self.phases = {}                       # crossing → the phase now
         self.t, self.n, self.rows, self.collisions = 0.0, 0, [], []
+        self.person = False                    # a person drives the chair now
         work = Path(work)
         rou = work / "traffic.rou.xml"
         edges = {n: [i.rsplit("_", 1)[0] for i in ln["edges"] if not i.startswith(":")] for n, ln in net.lanes.items()}
@@ -146,7 +147,7 @@ class World:
     def _row(self, plant):
         self.rows.append({"t": self.t, "chair": {"x": round(plant.x, 5), "y": round(plant.y, 5), "heading": round(plant.heading, 5),
                                                  "v": round(plant.v, 5), "w": round(plant.w, 5)},
-                          "bodies": self.bodies(), "phases": dict(self.phases)})
+                          "bodies": self.bodies(), "phases": dict(self.phases), "person": self.person})
 
     def truth(self):
         """The bodies now, as the rules' host takes them."""

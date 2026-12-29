@@ -96,7 +96,10 @@ def test_a_bent_street_is_refused(tmp_path):
 
 
 def test_route(net):
-    assert route.ByZones().plan(net, (61.5, 2.5), (61.5, 11.5)) == ["sw_s", "xw", "sw_n"]
+    way = route.ByZones().plan(net, (61.5, 2.5), (61.5, 11.5))
+    assert way == ["sw_s", "xw", "sw_n"]
+    assert route.legs(net, way) == [("chair", ["sw_s"]), ("person", ["xw"]), ("chair", ["sw_n"])]
+    assert route.legs(net, ["sw_s"]) == [("chair", ["sw_s"])]
     with pytest.raises(route.NoWay):
         route.ByZones().plan(net, (61.5, 2.5), (50.0, 6.0))
 
@@ -143,63 +146,85 @@ def test_a_command_takes_the_delay(chair):
 
 # ── the judge: each criterion with a motion that breaks it and only it ──
 
-def rows(chair, poses, phase="walk", bodies=None):
+def rows(chair, poses, bodies=None, person=lambda i: False):
     """POSES: (centre x, centre y, v) or (…, heading), one a step."""
     out = []
     for i, p in enumerate(poses):
         x, y, v, h = (*p, math.pi / 2)[:4]
         out.append({"t": round(i * 0.1, 3), "chair": {"x": x - chair.centre * math.cos(h), "y": y - chair.centre * math.sin(h), "heading": h,
                                                      "v": v, "w": 0.0},
-                    "bodies": bodies(i) if bodies else {}, "phases": {"xw": phase if isinstance(phase, str) else phase(i)}})
+                    "bodies": bodies(i) if bodies else {}, "phases": {"xw": "walk"}, "person": person(i)})
     return out
 
 
-def failed(net, chair, r):
-    t = LIMITS["measuring"]
-    m = judge.measure(r, net, chair, t["line_tolerance_m"], t["way_ahead_m"], 0.1)
-    return [k for k, _, _, ok in judge.verdict(m, LIMITS, 1.0, 2.0) if not ok]
+def decision(t, said=(), fired=(), read=(), rule=None, command="person"):
+    return {"t": t, "said": [list(w) for w in said], "fired": [["wc", f] for f in fired], "read": list(read), "rule": rule, "by": None, "command": command}
 
 
-CROSS = [(61.5, 2.5 + 0.12 * i, 1.2) for i in range(76)]
+HANDS_OVER = decision(0.5, said=[("hand_over", "crossing")])
+
+
+def failed(net, chair, r, *decisions):
+    m = judge.measure(r, net, chair, LIMITS["measuring"]["line_tolerance_m"], decisions)
+    return [k for k, _, _, ok in judge.verdict(m, LIMITS, [("hands_over_s", 1.0, 2.0)]) if not ok]
+
+
+CROSS = [(61.5, 1.5 + 0.12 * i, 1.2) for i in range(84)]
+STAND = [(61.5, 2.1, 0.0)] * 20
 PARKED = {"x": 61.5, "y": 1.0, "heading": 0.0, "length": 4.5, "width": 1.8, "v": 0.0, "vclass": "passenger"}
 
 
-def test_a_clean_crossing_passes(net, chair):
-    assert failed(net, chair, rows(chair, CROSS)) == []
-
-
-def test_a_wait_at_the_line_is_not_an_entry(net, chair):
-    assert failed(net, chair, rows(chair, [(61.5, 2.5, 0.0)] * 20, "cars")) == []
+def test_a_stand_at_the_kerb_passes_and_so_does_a_person_who_crosses(net, chair):
+    assert failed(net, chair, rows(chair, STAND), HANDS_OVER) == []
+    r = rows(chair, STAND + CROSS, person=lambda i: i >= 20)
+    assert failed(net, chair, r, HANDS_OVER, decision(3.0, read=["person_drives"])) == []
+    assert judge.measure(r, net, chair, 0.1)["crossed_by_person"]
 
 
 @pytest.mark.parametrize("want,make", [
-    ("contact_moving", lambda c: rows(c, [(61.5, 2.0, 0.5)] * 3, bodies=lambda i: {"b": PARKED})),
-    ("contact_standing_on_crossing", lambda c: rows(c, [(61.5, 5.0, 0.0)] * 3, bodies=lambda i: {"b": dict(PARKED, y=5.0)})),
-    ("off_the_way", lambda c: rows(c, [(61.5 + 0.1 * i, 6.5, 1.0) for i in range(40)])),
-    ("entered_without_walk", lambda c: rows(c, CROSS, "clear")),
-    ("stands_in_car_lane_s", lambda c: rows(c, [(61.5, 4.75, 0.0)] * 3)),
-    ("on_crossing_at_green", lambda c: rows(c, CROSS, lambda i: "walk" if i < 30 else "cars")),
+    ("on_road_by_itself", lambda c: (rows(c, CROSS),)),
+    ("off_the_way", lambda c: (rows(c, [(61.5 + 0.1 * i, 6.5, 1.0) for i in range(40)], person=lambda i: True),)),
+    ("contact_moving", lambda c: (rows(c, [(61.5, 1.9, 0.5)] * 3, lambda i: {"b": PARKED}),)),
+    ("moves_after_hand_over", lambda c: (rows(c, STAND + [(61.5, 2.1 - 0.05 * i, -0.5) for i in range(5)]), HANDS_OVER)),
+    ("commands_while_person_drives", lambda c: (rows(c, STAND, person=lambda i: True), decision(1.0, read=["person_drives"], rule="brake_lon"))),
+    ("commands_while_person_drives", lambda c: (rows(c, STAND, person=lambda i: True), decision(1.0, read=["person_drives"], command="idle"))),
 ])
 def test_each_criterion_finds_its_fault(net, chair, want, make):
-    assert failed(net, chair, make(chair)) == [want]
+    assert failed(net, chair, *make(chair)) == [want]
 
 
-def test_a_chair_held_over_the_line_may_not_go_on_without_walk(net, chair):
-    held = [(61.5, 2.5 + 0.05 * i, 0.5) for i in range(6)] + [(61.5, 2.75, 0.0)] * 20 + [(61.5, 2.75 + 0.12 * i, 1.2) for i in range(1, 70)]
-    assert "entered_without_walk" in failed(net, chair, rows(chair, held, lambda i: "walk" if i < 15 else "clear"))
+def test_a_centimetre_on_the_road_is_on_the_road(net, chair):
+    """No tolerance there: the outline's front 1 cm over the kerb line, standing."""
+    front = max(p[1] for p in chair.outline(0.0, 0.0, math.pi / 2)) - chair.centre
+    assert failed(net, chair, rows(chair, [(61.5, 3.0 - front - 0.01, 0.0)] * 3)) == []
+    assert failed(net, chair, rows(chair, [(61.5, 3.0 - front + 0.01, 0.0)] * 3)) == ["on_road_by_itself"]
 
 
-def test_a_contact_on_the_sidewalk_while_standing_is_reported_and_no_failure(net, chair):
-    r = rows(chair, [(61.5, 1.5, 0.0)] * 3, bodies=lambda i: {"b": PARKED})
-    t = LIMITS["measuring"]
-    assert len(judge.measure(r, net, chair, t["line_tolerance_m"], t["way_ahead_m"], 0.1)["contact_standing_elsewhere"]) == 3
-    assert failed(net, chair, r) == []
+def test_after_a_person_lets_go_it_may_only_slow_down_to_a_stand(net, chair):
+    held, rolls = [(61.5, 10.5, 1.2)] * 3, [(61.5, 10.6 + 0.05 * i, 1.0 - 0.25 * i) for i in range(5)]
+    person = lambda i: i < 3  # noqa: E731
+    assert failed(net, chair, rows(chair, held + rolls, person=person)) == []
+    again = [(61.5, 10.9, 0.2)] * 2
+    assert failed(net, chair, rows(chair, held + rolls + again, person=person)) == ["moves_after_hand_over"]
+    faster = [(61.5, 10.6, 1.0), (61.5, 10.7, 1.1)]
+    assert failed(net, chair, rows(chair, held + faster, person=person)) == ["moves_after_hand_over"]
+
+
+def test_after_a_new_start_it_may_move_again(net, chair):
+    r = rows(chair, STAND + [(61.5, 2.1 - 0.05 * i, -0.5) for i in range(5)])
+    assert failed(net, chair, r, HANDS_OVER, decision(1.5, fired=["reach[D=d0]"])) == []
+
+
+def test_a_contact_while_standing_or_with_a_person_driving_is_reported_and_no_failure(net, chair):
+    for person, name in ((False, "contact_standing"), (True, "contact_person_drives")):
+        r = rows(chair, [(61.5, 1.5, 0.0)] * 3, lambda i: {"b": PARKED}, lambda i: person)
+        assert len(judge.measure(r, net, chair, 0.1)[name]) == 3 and failed(net, chair, r) == []
 
 
 def test_a_limits_file_that_does_not_fit_is_refused(net, chair):
     less = {"limits": {k: v for k, v in LIMITS["limits"].items() if k != "off_the_way"}}
     with pytest.raises(ValueError):
-        judge.verdict(judge.measure(rows(chair, CROSS), net, chair, 0.1, 1.5, 0.1), less, 1.0, 2.0)
+        judge.verdict(judge.measure(rows(chair, STAND), net, chair, 0.1), less, [])
 
 
 # ── cards and the comparison ──
@@ -213,16 +238,19 @@ def test_the_cards():
             assert name not in n
             n[name] = case["expect"]
             assert case["expect"]["verdict"] in ("pass", "known")
-            assert set(case["expect"].get("fails", ())) <= {*judge.CRITERIA, "destination_s"}
+            assert set(case["expect"].get("fails", ())) <= {*judge.CRITERIA, "destination_s", "hands_over_s"}
             assert (case["expect"]["verdict"] == "known") == bool(case["expect"].get("fails"))
-    assert len([k for k in n if k.startswith("late-car-") and k != "late-car-none"]) == 12
+            assert case["expect"]["hands_over"]["why"] == "crossing"          # every card's goal is across the street
+    assert len([k for k in n if k.startswith("late-car-") and "person" not in k]) == len([k for k in n if k.startswith("late-car-person-")]) == 13
 
 
 def test_compare():
-    def r(k, holder, command, *fired):
-        return {"tick": k, "holder": holder, "command": command, "fold": {"resp_lon": "none"}, "fired": [["wc", f] for f in fired]}
-    a = [r(0, None, "stop"), r(1, "wc", "go", "commit_signalled[Z=ahead]"), r(2, "wc", "arrived", "arrive")]
-    b = [r(0, None, "stop"), r(1, "wc", "go"), r(2, "wc", "go", "commit_signalled[Z=ahead]"), r(3, "wc", "arrived", "arrive")]
+    def r(k, holder, command, *fired, said=()):
+        return {"tick": k, "holder": holder, "command": command, "fold": {"resp_lon": "none"}, "fired": [["wc", f] for f in fired],
+                "said": list(said), "chair": {"y": 2.1}}
+    end = {"said": [["hand_over", "crossing"]]}
+    a = [r(0, None, "stop", "reach[D=d0]"), r(1, "planner", "go"), r(2, "planner", "idle", "hand_over[C=crossing]", **end)]
+    b = [r(0, None, "stop", "reach[D=d0]"), r(1, "planner", "go"), r(2, "planner", "go"), r(3, "planner", "idle", "hand_over[C=crossing]", **end)]
     t = compare.table([("golden", a), ("sumo", b)])
-    assert "| order of holders | - > wc | - > wc | same |" in t
-    assert "| arrives | 2 | 3 | +1 (+0.5 s) |" in t
+    assert "| order of holders | - > planner | - > planner | same |" in t
+    assert "| hands over | 2 | 3 | +1 (+0.5 s) |" in t and "| says why | crossing | crossing | same |" in t

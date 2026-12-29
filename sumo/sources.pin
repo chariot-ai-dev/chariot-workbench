@@ -1,4 +1,4 @@
 # The repositories this bench reads, by commit. The Metis toolchain is the one chariot-intent pins.
-chariot-intent 15eee8f4ba3c513281f18a0c3b5258f0456a664d
+chariot-intent 0bad2313e2c16f55172208fa855687e81a606aaa
 chariot 8cf3ebb165fca5ec574392b5b97132c149800413
-chariot-testing 97f173b15508ebdef4284c21ad840b19cf3d05a4
+chariot-testing 767ac7bc3c52ce2b51bfb4a1b653b38908fd5b60
