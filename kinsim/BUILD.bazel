@@ -1,0 +1,20 @@
+# kinsim: a front-steered vehicle, not the chair (README.md). No dependencies.
+load("@rules_cc//cc:defs.bzl", "cc_library", "cc_test")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "kinsim",
+    srcs = ["src/kinsim.cc"],
+    hdrs = ["include/kinsim/kinsim.hh"],
+    copts = ["-std=c++17", "-Wall", "-Wextra"],
+    includes = ["include"],
+)
+
+cc_test(
+    name = "kinsim_test",
+    size = "small",
+    srcs = ["test/kinsim_test.cc"],
+    copts = ["-std=c++17", "-UNDEBUG"],
+    deps = [":kinsim"],
+)

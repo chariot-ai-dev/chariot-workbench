@@ -2,6 +2,17 @@
 
 `sumo/` is new and has no entry here.
 
+## 2026-12-29: kinsim from carla_ws@4a5556c
+
+| Field | Content |
+|---|---|
+| Source | The prototype workspace carla_ws, `main` at `4a5556c`: `kinsim/`. |
+| Destination | `kinsim/`. |
+| Split method | A clean snapshot, without history, as for chairsim below. |
+| Changed | The parameters had a car's numbers as defaults; now there are none, and an incomplete set is refused. A command that is not finite, or with a path it does not know, brakes to a stand (before: steering to the limit, or read as an acceleration). |
+| Unchanged | The equations for valid commands. |
+| Left behind | The node around it (`KinSim`), which belongs to the prototype's CARLA stack. |
+
 ## 2026-12-29: the simulated chair from carla_ws@4a5556c
 
 | Field | Content |
