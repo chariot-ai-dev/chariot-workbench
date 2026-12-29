@@ -1,0 +1,73 @@
+# chairsim: the simulated chair (README.md). Test and simulation only: no production repository may depend on it (ADR-005).
+load("@rules_cc//cc:defs.bzl", "cc_binary", "cc_library", "cc_test")
+
+package(default_visibility = ["//visibility:public"])
+
+COPTS = ["-std=c++17", "-Wall", "-Wextra"]
+
+exports_files(["chair_drive.json"])
+
+# The plant, the outline, the ground plane, the simulator's JSON physics: headers, no dependencies.
+cc_library(
+    name = "chairsim",
+    hdrs = [
+        "include/chairsim/chair_plant.hh",
+        "include/chairsim/footprint.hh",
+        "include/chairsim/ground_fit.hh",
+        "include/chairsim/sitl_json.hh",
+    ],
+    copts = COPTS,
+    includes = ["include"],
+    linkopts = ["-lpthread"],
+)
+
+# The numbers: the master's geometry file and chair_drive.json.
+cc_library(
+    name = "chair_files",
+    srcs = ["src/chair_files.cc"],
+    hdrs = ["include/chairsim/chair_files.hh"],
+    copts = COPTS,
+    includes = ["include"],
+    deps = [
+        ":chairsim",
+        "@nlohmann_json//:json",
+    ],
+)
+
+cc_binary(
+    name = "chairsim_sitl",
+    srcs = ["tools/chairsim_sitl.cc"],
+    copts = COPTS,
+    deps = [":chair_files"],
+)
+
+# Compared with tools/chair_plant.py: `chair_plant.py cross-check` (CI).
+cc_binary(
+    name = "plant_check",
+    srcs = ["test/plant_check.cc"],
+    copts = COPTS,
+    deps = [":chair_files"],
+)
+
+[cc_test(
+    name = t,
+    size = "small",
+    srcs = ["test/%s.cc" % t],
+    copts = COPTS,
+    deps = [":chairsim"],
+) for t in [
+    "footprint_test",
+    "ground_fit_test",
+    "plant_vw_test",
+    "sitl_json_test",
+]]
+
+cc_test(
+    name = "chair_files_test",
+    size = "small",
+    srcs = ["test/chair_files_test.cc"],
+    args = ["$(rootpath chair_drive.json)"],
+    copts = COPTS,
+    data = ["chair_drive.json"],
+    deps = [":chair_files"],
+)

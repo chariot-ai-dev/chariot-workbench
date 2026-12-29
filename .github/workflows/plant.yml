@@ -1,0 +1,26 @@
+name: plant
+on: [push, pull_request, workflow_dispatch]
+# Every source is public and read anonymously. Pull requests come from anyone: no secrets, and never pull_request_target.
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Bazelisk by checksum (it fetches the Bazel of .bazelversion)
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/bazel" https://github.com/bazelbuild/bazelisk/releases/download/v1.29.0/bazelisk-linux-amd64
+          echo "5a408715e932c0250d28bd84555f12edbf70117de42f9181691c736eacc4a992  $RUNNER_TEMP/bazel" | sha256sum -c
+          chmod +x "$RUNNER_TEMP/bazel"
+      - name: build and test
+        run: '"$RUNNER_TEMP/bazel" test //... && "$RUNNER_TEMP/bazel" build //...'
+      - name: the two models agree on the chair's generated geometry
+        run: |
+          git clone -q --filter=blob:none --no-checkout https://github.com/chariot-ai-dev/chariot.git "$RUNNER_TEMP/chariot"
+          git -C "$RUNNER_TEMP/chariot" checkout -q bf9252836a20b350ff8dc742ceb96132309a3c7b -- config/geometry
+          python3 chairsim/tools/chair_plant.py cross-check bazel-bin/chairsim/plant_check \
+            "$RUNNER_TEMP/chariot/config/geometry/plant/chair_plant.geometry.json" chairsim/chair_drive.json

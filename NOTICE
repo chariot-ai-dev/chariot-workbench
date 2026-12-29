@@ -1,0 +1,7 @@
+chariot-workbench
+Licensed under the Apache License, Version 2.0 (LICENSE).
+
+Fetched by the build, not copied here:
+
+JSON for Modern C++ (nlohmann_json 3.12.0), MIT licence, https://github.com/nlohmann/json
+  Used by: chairsim:chair_files and the programs that link it

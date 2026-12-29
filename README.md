@@ -8,14 +8,14 @@ V1 simulation workbench with CARLA: harness, plants, truth, scenarios, nightly.
 | Governing docs | [CH-DES-006-workbench-and-simulation](https://github.com/chariot-ai-dev/chariot-docs/blob/main/design/CH-DES-006-workbench-and-simulation.md), [ADR-003-verification-stages-and-carla](https://github.com/chariot-ai-dev/chariot-docs/blob/main/adr/ADR-003-verification-stages-and-carla.md) |
 | Layout decision | [ADR-005](https://github.com/chariot-ai-dev/chariot-docs/blob/main/adr/ADR-005-repository-layout-and-locks.md), [CH-ARC-002](https://github.com/chariot-ai-dev/chariot-docs/blob/main/architecture/CH-ARC-002-platform-and-repositories.md) |
 | Prototype provenance | carla_ws, spr truth producers, viz devviz, road, workbench nightly |
-| Status | `sumo/` is built and new; the rest is a skeleton. No code migrated yet; each move is its own PR with a [migration record](https://github.com/chariot-ai-dev/chariot-docs/blob/main/migration/README.md). |
+| Status | `sumo/` is new; `chairsim/` came from the prototype ([MIGRATION.md](MIGRATION.md)). The rest is a skeleton. |
 
 ## Layout
 
 | Path | Purpose |
 |---|---|
 | `carla/` | CARLA harness nodes, scenario manager, SimTick, sidecar |
-| `chairsim/` | chair plant (ArduRover SITL JSON physics) |
+| `chairsim/` | the simulated chair, also as the ArduPilot simulator's physics; kinematic, most drive values guessed ([README](chairsim/README.md)) |
 | `kinsim/` | kinematic world loop (V1 control-only) |
 | `truth/` | simulation-only truth producers (SprTruth, lane truth) |
 | `adapters/` | CARLA camera to camingest view |

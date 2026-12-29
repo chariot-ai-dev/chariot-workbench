@@ -1,0 +1,9 @@
+build --enable_bzlmod
+build --incompatible_enable_cc_toolchain_resolution
+build --action_env=PATH
+build -c opt
+build --copt=-fno-omit-frame-pointer
+test --test_output=errors
+# This host: output root and caches (untracked). Developer overlays (chariot/scripts/lock.py dev-flags), never tracked.
+try-import %workspace%/.bazelrc.host
+try-import %workspace%/.bazelrc.user

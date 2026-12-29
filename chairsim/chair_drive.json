@@ -1,0 +1,14 @@
+{
+  "about": "How the simulated chair drives. NOTHING HERE IS MEASURED. Track, wheel radius and outline are not here: they come from config/geometry/plant/chair_plant.geometry.json of the chariot master. status: guess = a value of the prototype without a source; convention = how ArduPilot's servo outputs are defined.",
+  "values": {
+    "wheel_speed_max_mps":  {"value": 1.5,   "status": "guess", "source": "the prototype's design range 0 to 1.5 m/s; the chair's full speed is not measured"},
+    "wheel_accel_max_mps2": {"value": 1.0,   "status": "guess", "source": "prototype; one limit for speeding up AND for braking, so it says nothing about the real chair's braking"},
+    "motor_tau_s":          {"value": 0.15,  "status": "guess", "source": "prototype"},
+    "v_max_mps":            {"value": 1.5,   "status": "guess", "source": "as wheel_speed_max_mps"},
+    "v_reverse_max_mps":    {"value": 0.5,   "status": "guess", "source": "a proposal of the prototype, never confirmed"},
+    "deadband":             {"value": 0.02,  "status": "guess", "source": "prototype; share of the full command"},
+    "pwm_min":              {"value": 1000,  "status": "convention", "source": "ArduPilot servo output, microseconds"},
+    "pwm_trim":             {"value": 1500,  "status": "convention", "source": "ArduPilot servo output, microseconds"},
+    "pwm_max":              {"value": 2000,  "status": "convention", "source": "ArduPilot servo output, microseconds"}
+  }
+}

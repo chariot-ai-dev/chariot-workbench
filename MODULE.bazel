@@ -1,0 +1,8 @@
+# chariot-workbench: the simulated chair (chairsim, kinsim). Plain C++: neither Theia nor chariot-contracts is needed yet.
+# In the system build the chariot master resolves this module from its source lock (ADR-006). sumo/ is Python and has its own pins.
+module(name = "chariot_workbench", version = "0.0.0")
+
+bazel_dep(name = "rules_cc", version = "0.2.17")
+
+# reads the chair's geometry and drive files (chairsim:chair_files)
+bazel_dep(name = "nlohmann_json", version = "3.12.0.bcr.3")

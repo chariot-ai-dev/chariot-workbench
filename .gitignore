@@ -9,3 +9,6 @@ bazel-*
 __pycache__/
 .venv/
 .deps/
+.bazelrc.user
+.bazelrc.host
+MODULE.bazel.lock
