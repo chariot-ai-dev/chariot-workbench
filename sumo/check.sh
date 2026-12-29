@@ -7,8 +7,9 @@
 #   sumo/check.sh s1         S1 twice, with an identical record; its table beside chariot-intent's record is the committed one
 #   sumo/check.sh late       the cars that come late and the second car, the chair by itself; and the longer way along the kerb
 #   sumo/check.sh person     the same late cars while a person drives the chair across
-#   sumo/check.sh fault      three faults, each in a copy of the rules: a crossing counts as ground for walking; the end of the leg is not reported;
-#                            the brake for a car comes through while a person drives
+#   sumo/check.sh turn       turns on the spot beside the kerb
+#   sumo/check.sh fault      four faults, each in a copy of the rules: a crossing counts as ground for walking; the end of the leg is not reported;
+#                            no movement is checked before it begins; the brake for a car comes through while a person drives
 #
 # Needs git, make, an OCaml compiler (ocaml-nox) and Python 3.12 (PYTHON=<interpreter>). BENCH_DEPS defaults to sumo/.deps, OUT to its out/.
 # JOBS cases run side by side (default 2). SOURCES: where the repositories of sources.pin are (default https://github.com/chariot-ai-dev).
@@ -88,6 +89,7 @@ s1() {
 
 late() { all_cases late-car late; all_cases second-car late; play approach late; }
 person() { all_cases late-car-person person; }
+turn() { all_cases turn turn; }
 
 # planted NAME FILE FROM TO CARD CASE LIMITS: with FROM replaced by TO in a copy of the rules, the case must fail on exactly LIMITS
 planted() {
@@ -116,6 +118,8 @@ P
 fault() {
   planted ground world/ground.py 'WALK = ("sidewalk", ' 'WALK = ("sidewalk", "crossing", ' S1 S1 "on_road_by_itself hands_over_s"
   planted silent world/motion.py 'end = self._leg_end()' 'end = None' S1 S1 hands_over_s
+  planted unchecked world/motion.py 'return all(self.ground.clear(poses) for' 'return True or all(self.ground.clear(poses) for' \
+    turn turn-from-25 "on_road_by_itself off_the_way destination_s"
   planted brakes world/motion.py $'if self.person:\n            return "person"' \
     $'if self.person and self.r["fold"]["resp_lon"] != "brake_min":\n            return "person"' \
     late-car-person late-car-person-runs-30-far "on_road_by_itself commands_while_person_drives destination_s"
@@ -123,7 +127,7 @@ fault() {
 
 case ${1:-all} in
   deps) deps ;;
-  tests | s1 | late | person | fault) use_deps; "$1" ;;
-  all) deps; use_deps; tests; s1; late; person; fault; echo "check.sh: all passed" ;;
-  *) sed -n '2,15s/^# \{0,1\}//p' "$0"; exit 2 ;;
+  tests | s1 | late | person | turn | fault) use_deps; "$1" ;;
+  all) deps; use_deps; tests; s1; late; person; turn; fault; echo "check.sh: all passed" ;;
+  *) sed -n '2,16s/^# \{0,1\}//p' "$0"; exit 2 ;;
 esac

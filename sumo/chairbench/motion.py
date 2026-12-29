@@ -14,19 +14,23 @@ GAIN = 2.5                             # 1/s, turn rate per rad off
 
 class Plant:
     def __init__(self, chair, x, y, heading, brake=1.0):
-        """X, Y: the outline's centre. BRAKE: the share of the assumed braking it has."""
-        self.c, self.decel = chair, chair.decel * brake
-        self.heading = heading
+        """X, Y: the outline's centre. BRAKE: the share of the assumed braking it has, forward and turning."""
+        self.c, self.brake, self.decel = chair, brake, chair.decel * brake
+        self.heading = self.turned = heading   # `turned` is not brought into ±π
         self.x, self.y = x - chair.centre * math.cos(heading), y - chair.centre * math.sin(heading)
         self.v = self.w = 0.0
 
     def centre(self):
         return self.x + self.c.centre * math.cos(self.heading), self.y + self.c.centre * math.sin(self.heading)
 
-    def step(self, dt, speed, path, back=False):
-        """One step of DT towards SPEED along PATH [(x, y)] for the centre; no path: straight on. BACK: drive it in reverse."""
+    def step(self, dt, speed, path, back=False, turn=None):
+        """One step of DT towards SPEED along PATH [(x, y)] for the centre; no path: straight on. BACK: drive it in reverse. TURN: instead,
+        on the spot until `turned` is this."""
         c, w_goal = self.c, 0.0
-        if path and speed > 0.0:
+        if turn is not None:
+            speed, off = 0.0, turn - self.turned
+            w_goal = max(-c.turn_rate, min(c.turn_rate, GAIN * off)) if abs(off) > 0.01 else 0.0
+        elif path and speed > 0.0:
             at, left = _ahead(path, self.centre(), LOOK)
             speed = min(speed, math.sqrt(2 * self.decel * left))
             if left > 1e-3:
@@ -39,8 +43,10 @@ class Plant:
         slower = abs(goal) < abs(v0) or goal * v0 < 0
         most = (self.decel if slower else c.accel) * dt
         self.v = v0 + max(-most, min(most, goal - v0))
-        turn = c.turn_accel * dt
-        self.w = w0 + max(-turn, min(turn, w_goal - w0))
+        slower = abs(w_goal) < abs(w0) or w_goal * w0 < 0
+        most = c.turn_accel * (self.brake if slower else 1.0) * dt
+        self.w = w0 + max(-most, min(most, w_goal - w0))
+        self.turned += (w0 + self.w) / 2 * dt
         mid = self.heading + (w0 + self.w) / 4 * dt
         self.x += (v0 + self.v) / 2 * dt * math.cos(mid)
         self.y += (v0 + self.v) / 2 * dt * math.sin(mid)
@@ -75,11 +81,12 @@ def _ahead(path, at, look):
 
 
 class Base:
-    """What the rules' motion side needs of a robot (chariot-intent, world/base.py). WORLD: world.World; STEPS: its steps a decision."""
+    """What the rules' motion side needs of a robot (chariot-intent, world/base.py). WORLD: world.World; STEPS: its steps a decision. It says
+    what is assumed of the chair; that a card's chair brakes worse, it does not."""
 
     def __init__(self, plant, world, steps, on_tick):
         self.p, self.world, self.steps, self.on_tick = plant, world, steps, on_tick
-        self.now = self.next = (0.0, None, False)       # speed, path, in reverse: in force, and as just commanded
+        self.now = self.next = {"speed": 0.0, "path": None}            # Plant.step's: in force, and as just commanded
         self.wait = int(round(plant.c.delay / world.dt))
 
     def bind(self, truth):
@@ -87,7 +94,7 @@ class Base:
 
     def pose(self):
         x, y = self.p.centre()
-        return {"x": round(x, 6), "y": round(y, 6), "heading": round(self.p.heading, 6), "v": round(abs(self.p.v), 6)}
+        return {"x": round(x, 6), "y": round(y, 6), "heading": round(self.p.heading, 6), "v": round(abs(self.p.v), 6), "w": round(self.p.w, 6)}
 
     def people(self, k):
         return self.world.truth()
@@ -101,16 +108,40 @@ class Base:
     def path(self):
         return None
 
+    def _told(self, what, *args):
+        if what == "follow" and len(args[0]) > 1 and args[1] > 0.0:
+            return {"speed": args[1], "path": [tuple(p) for p in args[0]]}
+        if what == "away":
+            h, at = args[0] * math.pi / 4, self.p.centre()
+            return {"speed": self.p.c.speed, "path": [at, (at[0] + args[1] * math.cos(h), at[1] + args[1] * math.sin(h))],
+                    "back": abs(wrap(h - self.p.heading)) > math.pi / 2}
+        if what == "turn":
+            return {"speed": 0.0, "path": None, "turn": self.p.turned + args[0]}
+        return {"speed": 0.0, "path": None}
+
     def follow(self, path, v, along):
-        self.next = (v, [tuple(p) for p in path], False) if len(path) > 1 and v > 0.0 else (0.0, self.now[1], self.now[2])
+        self.next = self._told("follow", path, v, along)
 
     def hold(self):
-        self.next = (0.0, self.now[1], self.now[2])
+        self.next = self._told("hold")
 
     def away(self, sector, length):
-        h, at = sector * math.pi / 4, self.p.centre()
-        to = (at[0] + length * math.cos(h), at[1] + length * math.sin(h))
-        self.next = (self.p.c.speed, [at, to], abs(wrap(h - self.p.heading)) > math.pi / 2)
+        self.next = self._told("away", sector, length)
+
+    def turn(self, by):
+        self.next = self._told("turn", by)
+
+    def foresee(self, what, *args):
+        from world import swept                                       # chariot-intent's own prediction, told what is assumed here
+        p, c = self.p, self.p.c
+
+        def of(told):
+            if told.get("turn") is not None:
+                return swept.Turn(p.heading + told["turn"] - p.turned)
+            return swept.Follow(told["path"], told["speed"], told.get("back", False)) if told["path"] and told["speed"] > 0.0 else swept.Stop()
+        d = swept.Drive(c.centre, c.delay, c.accel, c.decel, c.turn_rate, c.turn_accel, LOOK, GAIN, TURN_FIRST)
+        ask = p.centre() + (p.heading, p.v, p.w, of(self.now), of(self._told(what, *args)))
+        return d.roll(*ask, lasts=self.steps * self.world.dt) + d.roll(*ask)
 
     def floor_stopped(self):
         return False
@@ -119,7 +150,7 @@ class Base:
         for i in range(self.steps):
             if i == self.wait:
                 self.now = self.next
-            self.p.step(self.world.dt, *self.now)
+            self.p.step(self.world.dt, **self.now)
             self.world.step(self.p)
         if self.wait >= self.steps:
             self.now = self.next

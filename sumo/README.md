@@ -8,7 +8,7 @@ This level answers: does the chair, with its real rules, drive along sidewalks w
 
 ```sh
 sumo/check.sh          # fetches the pinned sources and SUMO, then runs everything
-sumo/check.sh late     # one part: deps, tests, s1, late, person, fault
+sumo/check.sh late     # one part: deps, tests, s1, late, person, turn, fault
 ```
 
 One card, with the environment that `check.sh` sets up: `python -m chairbench.run CARD --limits FILE --geometry DIR [--case ID] [--out DIR] [--brake SHARE]`. Each case writes `decisions.jsonl` (what the rules read, decided and held; its first line names every input by commit or hash), `motion.jsonl` (the truth, every 0.1 s) and `result.json`.
@@ -21,6 +21,7 @@ One card, with the environment that `check.sh` sets up: `python -m chairbench.ru
 | `chairbench/motion.py` | the chair's motion, and the base that puts it under the rules |
 | `chairbench/judge.py` | measures; compares with the limits of chariot-testing, `v1/sumo/limits.yaml` |
 | `chairbench/route.py` | the route planner's interface, and the simplest planner behind it |
+| `chairbench/sweep.py` | the chair alone, told to go in every decision, from many angles and distances beside a kerb; without SUMO and without the image |
 | `chairbench/run.py`, `compare.py`, `planned.py` | plays a card; the table of section 2; a scene without SUMO |
 | `chair_assumptions.yaml` | speed, braking, turning: **assumed, not measured** |
 | `sources.pin`, `sumo.txt` | the commits and the SUMO wheel this was checked with |
@@ -49,16 +50,20 @@ The numbers are decisions, 0.5 s each. The chair starts 1.5 m from the road, dri
 
 ## 3. What the bench shows
 
-**1. The chair by itself stays off the road in every case.** The cards of milestone 1 are kept with the same cars. The chair starts 1 m further back, because at the old place its front was over the kerb line.
+**1. The chair by itself stays off the road in the cases tried here.** The cards of milestone 1 are kept with the same cars. The chair starts 1 m further back, because at the old place its front was over the kerb line.
 
 | card | before the rule | now |
 |---|---|---|
 | S1: a car runs the light | waited, then crossed | stops 0.34 m before the road, hands over |
 | `late-car`, 12 cars that come into view while the chair would cross | stood in the car's lane in all 12, contact in 3 | the same: 0.34 m, hands over |
 | `second-car`, 2 cases | one entered after the walk had ended | the same |
-| `approach`, 17 m along the kerb at full speed, then the turn to the crossing | not tested | 0.22 m, hands over |
+| `approach`, 17 m along the kerb at full speed, then the turn to the crossing | not tested | 0.40 m, hands over |
 
-With half of the assumed braking, unknown to the rules, `approach` ends 0.02 m before the road. The kept distance of 0.3 m is a placeholder and covers no more than that: the real chair's braking must be measured.
+With half of the assumed braking, unknown to the rules, `approach` ends 0.07 m before the road. The kept distance of 0.3 m is a placeholder and covers no more than that: the real chair's braking must be measured.
+
+**What the first version of this table did not show.** These cards drive straight up to a crossing. None turned on the spot beside a kerb, and a review broke the rule in this bench with such a turn: goal behind the chair, front 0.24 m from the kerb, 0.11 m onto the road. The rules checked the turn about the middle of the outline, but the chair turns about its rear axle, starts late and turns on after the stop. The card `turn` has the review's three starts and one that has no way round. The rules now check each movement to its end.
+
+`chairbench/sweep.py` tries many more starts, over angles and distances from the kerb. It has not been run in full yet, so the claim rests on the cards. A chair that stands along the kerb and very close to it refuses to set off and says `no_room`.
 
 **2. While a person drives, nothing interferes.** `late-car-person` has the same 12 cars. The chair hands over, a person drives it across, and the car comes into view when the chair is 1 m past the kerb line. The world model asks for a brake in ten of the twelve runs; none reaches the chair. The person starts it again on the other side and it drives to its goal.
 
@@ -68,12 +73,13 @@ With half of the assumed braking, unknown to the rules, `approach` ends 0.02 m b
 
 ## 4. Does it find a fault that was put there?
 
-`check.sh fault` plants three faults, each in a copy of the rules, and requires exactly the expected limits to fail:
+`check.sh fault` plants four faults, each in a copy of the rules, and requires exactly the expected limits to fail:
 
 | fault | result |
 |---|---|
 | a crossing counts as ground for walking | the chair is on the road by itself, and does not hand over |
 | the rules are not told that the leg ends | the chair still stops before the road, because the motion side holds the rule by itself; it never says why |
+| no movement is checked before it begins | in `turn`, the front swings onto the road |
 | the brake for a car comes through while a person drives | the chair stops on the road and stays there |
 
 Rules without the hand-over cannot be built at all: the linker refuses the image. The bench's own tests also give the judge one motion per limit that breaks this limit and no other.

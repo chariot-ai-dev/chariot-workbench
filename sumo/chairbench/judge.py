@@ -33,7 +33,7 @@ def measure(rows, net, chair, tol, decisions=()):
     m = {"on_road_by_itself": [], "off_the_way": [], "contact_moving": [], "contact_standing": [], "contact_person_drives": [],
          "moves_after_hand_over": [], "commands_while_person_drives": [], "clearance_entered": [], "crossed_by_person": [], "stands_at": None}
     said = [r["t"] for r in decisions if any(w[0] == "hand_over" for w in r["said"])]
-    started = [r["t"] for r in decisions if any(f[1].startswith("reach[") for f in r["fired"])]
+    started = [r["t"] for r in decisions if any(f[1].startswith("start[") for f in r["fired"])]
     off, rolls = None, None                    # off: since when nobody drives it; rolls: its speed as it rolls out after a person let go
     for before, r in zip([None] + rows, rows):
         c, person = r["chair"], r["person"]

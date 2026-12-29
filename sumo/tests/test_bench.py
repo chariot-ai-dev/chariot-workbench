@@ -130,6 +130,37 @@ def test_it_never_exceeds_its_limits_and_turns_first(chair):
     assert p.centre() == pytest.approx((0.0, 5.0), abs=0.15)
 
 
+class NoWorld:
+    dt = 0.1
+
+    def step(self, plant):
+        pass
+
+
+@pytest.mark.parametrize("share", [1.0, 0.5])
+@pytest.mark.parametrize("v,w", [(0.0, 0.0), (0.6, 0.7), (1.2, -0.3)])
+@pytest.mark.parametrize("told", [("follow", [(0, 0), (-3, 0.2)], 1.2, 0.6), ("follow", [(0, 0), (1.0, 0.4), (4.0, 0.5)], 1.2, 0.6), ("turn", -4.0),
+                                  ("away", 2, 0.6), ("away", 4, 0.6)])
+def test_the_rules_foresee_what_this_chair_does(chair, share, v, w, told):
+    """One decision under a command and then a stop: chariot-intent's prediction beside the bench's own chair, which it does not share code with. They
+    need not agree to the millimetre (the steps differ), but the difference must stay inside the distance the rules keep to a road."""
+    from world import ground
+    p = motion.Plant(chair, 0.0, 0.0, 0.3, share)
+    b = motion.Base(p, NoWorld(), 5, lambda: None)
+    p.v, p.w, b.now = v, w, b._told("follow", [(0, 0), (5, 1.5)], v, 0.0)
+    foreseen = b.foresee(told[0], *told[1:])[0 if share == 1.0 else 1]
+    way, step = [p.centre() + (p.heading,)], p.step
+    p.step = lambda *a, **k: (step(*a, **k), way.append(p.centre() + (p.heading,)))
+    getattr(b, told[0])(*told[1:])
+    b.settle()
+    b.hold()
+    while p.v or p.w or len(way) < 11:
+        b.settle()
+    for i, (x, y, h) in enumerate(way):
+        fx, fy, fh = foreseen[min(2 * i, len(foreseen) - 1)]
+        assert math.dist((x, y), (fx, fy)) + 0.6 * abs(geometry.wrap(h - fh)) < ground.MARGIN, i
+
+
 def test_a_command_takes_the_delay(chair):
     class Still:
         dt = 0.1
@@ -212,7 +243,7 @@ def test_after_a_person_lets_go_it_may_only_slow_down_to_a_stand(net, chair):
 
 def test_after_a_new_start_it_may_move_again(net, chair):
     r = rows(chair, STAND + [(61.5, 2.1 - 0.05 * i, -0.5) for i in range(5)])
-    assert failed(net, chair, r, HANDS_OVER, decision(1.5, fired=["reach[D=d0]"])) == []
+    assert failed(net, chair, r, HANDS_OVER, decision(1.5, fired=["start[D=d0]"])) == []
 
 
 def test_a_contact_while_standing_or_with_a_person_driving_is_reported_and_no_failure(net, chair):
@@ -240,7 +271,8 @@ def test_the_cards():
             assert case["expect"]["verdict"] in ("pass", "known")
             assert set(case["expect"].get("fails", ())) <= {*judge.CRITERIA, "destination_s", "hands_over_s"}
             assert (case["expect"]["verdict"] == "known") == bool(case["expect"].get("fails"))
-            assert case["expect"]["hands_over"]["why"] == "crossing"          # every card's goal is across the street
+            if f.stem != "turn":                                              # every other card's goal is across the street
+                assert case["expect"]["hands_over"]["why"] == "crossing"
     assert len([k for k in n if k.startswith("late-car-") and "person" not in k]) == len([k for k in n if k.startswith("late-car-person-")]) == 13
 
 
@@ -249,8 +281,8 @@ def test_compare():
         return {"tick": k, "holder": holder, "command": command, "fold": {"resp_lon": "none"}, "fired": [["wc", f] for f in fired],
                 "said": list(said), "chair": {"y": 2.1}}
     end = {"said": [["hand_over", "crossing"]]}
-    a = [r(0, None, "stop", "reach[D=d0]"), r(1, "planner", "go"), r(2, "planner", "idle", "hand_over[C=crossing]", **end)]
-    b = [r(0, None, "stop", "reach[D=d0]"), r(1, "planner", "go"), r(2, "planner", "go"), r(3, "planner", "idle", "hand_over[C=crossing]", **end)]
+    a = [r(0, None, "stop", "start[D=d0]"), r(1, "planner", "go"), r(2, "planner", "idle", "hand_over[C=crossing]", **end)]
+    b = [r(0, None, "stop", "start[D=d0]"), r(1, "planner", "go"), r(2, "planner", "go"), r(3, "planner", "idle", "hand_over[C=crossing]", **end)]
     t = compare.table([("golden", a), ("sumo", b)])
     assert "| order of holders | - > planner | - > planner | same |" in t
     assert "| hands over | 2 | 3 | +1 (+0.5 s) |" in t and "| says why | crossing | crossing | same |" in t
