@@ -12,72 +12,28 @@ LOOK = 0.6                             # m along the path the chair steers at
 GAIN = 2.5                             # 1/s, turn rate per rad off
 
 
+def drive(chair, dt=0.1):
+    """The chair as assumed here, in chariot-intent's terms: its integration moves the plant and rolls the rules' prediction, one and the same."""
+    from world import swept
+    return swept.Drive(chair.centre, chair.delay, chair.accel, chair.decel, chair.turn_rate, chair.turn_accel, LOOK, GAIN, TURN_FIRST, dt)
+
+
 class Plant:
     def __init__(self, chair, x, y, heading, brake=1.0):
         """X, Y: the outline's centre. BRAKE: the share of the assumed braking it has, forward and turning."""
-        self.c, self.brake, self.decel = chair, brake, chair.decel * brake
-        self.heading = self.turned = heading   # `turned` is not brought into ±π
-        self.x, self.y = x - chair.centre * math.cos(heading), y - chair.centre * math.sin(heading)
-        self.v = self.w = 0.0
+        self.c, self.brake = chair, brake
+        self.s = drive(chair).state(x, y, heading)
+
+    x, y, turned, v, w = (property(lambda self, k=k: getattr(self.s, k)) for k in ("x", "y", "turned", "v", "w"))      # of the axle's middle
+    heading = property(lambda self: wrap(self.s.turned))               # `turned` is not brought into ±π
 
     def centre(self):
-        return self.x + self.c.centre * math.cos(self.heading), self.y + self.c.centre * math.sin(self.heading)
+        return self.x + self.c.centre * math.cos(self.turned), self.y + self.c.centre * math.sin(self.turned)
 
     def step(self, dt, speed, path, back=False, turn=None):
         """One step of DT towards SPEED along PATH [(x, y)] for the centre; no path: straight on. BACK: drive it in reverse. TURN: instead,
         on the spot until `turned` is this."""
-        c, w_goal = self.c, 0.0
-        if turn is not None:
-            speed, off = 0.0, turn - self.turned
-            w_goal = max(-c.turn_rate, min(c.turn_rate, GAIN * off)) if abs(off) > 0.01 else 0.0
-        elif path and speed > 0.0:
-            at, left = _ahead(path, self.centre(), LOOK)
-            speed = min(speed, math.sqrt(2 * self.decel * left))
-            if left > 1e-3:
-                off = wrap(math.atan2(at[1] - self.centre()[1], at[0] - self.centre()[0]) + (math.pi if back else 0.0) - self.heading)
-                w_goal = max(-c.turn_rate, min(c.turn_rate, GAIN * off))
-                if abs(off) > TURN_FIRST:
-                    speed = 0.0
-        goal = -speed if back else speed
-        v0, w0 = self.v, self.w
-        slower = abs(goal) < abs(v0) or goal * v0 < 0
-        most = (self.decel if slower else c.accel) * dt
-        self.v = v0 + max(-most, min(most, goal - v0))
-        slower = abs(w_goal) < abs(w0) or w_goal * w0 < 0
-        most = c.turn_accel * (self.brake if slower else 1.0) * dt
-        self.w = w0 + max(-most, min(most, w_goal - w0))
-        self.turned += (w0 + self.w) / 2 * dt
-        mid = self.heading + (w0 + self.w) / 4 * dt
-        self.x += (v0 + self.v) / 2 * dt * math.cos(mid)
-        self.y += (v0 + self.v) / 2 * dt * math.sin(mid)
-        self.heading = wrap(self.heading + (w0 + self.w) / 2 * dt)
-
-
-def _ahead(path, at, look):
-    """(the point LOOK metres further on PATH than its point nearest AT, the metres left to its end)."""
-    best = None
-    for i, (a, b) in enumerate(zip(path, path[1:])):
-        L = math.dist(a, b)
-        if L < 1e-9:
-            continue
-        s = max(0.0, min(L, ((at[0] - a[0]) * (b[0] - a[0]) + (at[1] - a[1]) * (b[1] - a[1])) / L))
-        p = (a[0] + (b[0] - a[0]) * s / L, a[1] + (b[1] - a[1]) * s / L)
-        d = math.dist(p, at)
-        if best is None or d < best[0] - 1e-9:
-            best = (d, i, s)
-    if best is None:
-        return path[-1], 0.0
-    _, i, s = best
-    lens = [math.dist(a, b) for a, b in zip(path, path[1:])]
-    left = sum(lens[i:]) - s
-    s += look
-    while i < len(lens) and s > lens[i]:
-        s -= lens[i]
-        i += 1
-    if i >= len(lens):
-        return path[-1], left
-    a, b, L = path[i], path[i + 1], lens[i]
-    return (a[0] + (b[0] - a[0]) * s / L, a[1] + (b[1] - a[1]) * s / L), left
+        self.s = drive(self.c, dt).step(self.s, {"speed": speed, "path": path, "back": back, "turn": turn}, self.brake)
 
 
 class Base:
@@ -87,7 +43,7 @@ class Base:
     def __init__(self, plant, world, steps, on_tick):
         self.p, self.world, self.steps, self.on_tick = plant, world, steps, on_tick
         self.now = self.next = {"speed": 0.0, "path": None}            # Plant.step's: in force, and as just commanded
-        self.delay = plant.c.delay
+        self.axle = plant.c.centre
         self.wait = int(round(plant.c.delay / world.dt))
 
     def bind(self, truth):
@@ -132,17 +88,16 @@ class Base:
     def turn(self, by):
         self.next = self._told("turn", by)
 
-    def foresee(self, what, *args):
-        from world import swept                                       # chariot-intent's own prediction, told what is assumed here
-        p, c = self.p, self.p.c
+    def coming(self):
+        d, s = drive(self.p.c, self.world.dt), self.p.s
+        for _ in range(self.wait):
+            s = d.step(s, self.now)
+        return d.centre(s) + (abs(s.v),)
 
-        def of(told):
-            if told.get("turn") is not None:
-                return swept.Turn(p.heading + told["turn"] - p.turned)
-            return swept.Follow(told["path"], told["speed"], told.get("back", False)) if told["path"] and told["speed"] > 0.0 else swept.Stop()
-        d = swept.Drive(c.centre, c.delay, c.accel, c.decel, c.turn_rate, c.turn_accel, LOOK, GAIN, TURN_FIRST)
-        ask = p.centre() + (p.heading, p.v, p.w, of(self.now), of(self._told(what, *args)))
-        return tuple(zip(d.roll(*ask, lasts=self.steps * self.world.dt), d.roll(*ask)))    # (braking as stated, weaker)
+    def foresee(self, what, *args):
+        from world import swept
+        d, told = drive(self.p.c, self.world.dt), self._told(what, *args)
+        return tuple([d.roll(self.p.s, self.now, told, lasts, share) for lasts in (self.steps * self.world.dt, None)] for share in (1.0, swept.WEAK))
 
     def floor_stopped(self):
         return False

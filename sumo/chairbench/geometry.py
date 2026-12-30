@@ -27,6 +27,8 @@ class Chair:
         self.length, self.width = self.front + self.rear, 2 * self.half
         self.centre = (self.front - self.rear) / 2                 # m the outline's centre is ahead of the axle
         a = {k: float(v["value"]) for k, v in yaml.safe_load(Path(assumptions).read_text()).items()}
+        from world import assumed                                  # chariot-intent's: braking and delay stand there and nowhere else
+        a.update(decel_mps2=assumed.BRAKE, delay_s=assumed.DELAY)
         self.assumed = a
         self.speed, self.accel, self.decel = a["speed_mps"], a["accel_mps2"], a["decel_mps2"]
         self.turn_rate, self.turn_accel, self.delay = a["turn_rate_rps"], a["turn_accel_rps2"], a["delay_s"]

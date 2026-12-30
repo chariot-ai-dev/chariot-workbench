@@ -10,7 +10,7 @@
 #   sumo/check.sh person     the same late cars while a person drives the chair across
 #   sumo/check.sh turn       turns on the spot beside the kerb
 #   sumo/check.sh fault      four faults, each in a copy of the rules: a crossing counts as ground for walking; the end of the leg is not reported;
-#                            no movement is checked before it begins; the brake for a car comes through while a person drives
+#                            no movement is checked, neither before it begins nor last; the brake for a car comes through while a person drives
 #
 # Needs git, make, an OCaml compiler (ocaml-nox) and Python 3.12 (PYTHON=<interpreter>). BENCH_DEPS defaults to sumo/.deps, OUT to its out/.
 # JOBS cases run side by side (default 2). SOURCES: where the repositories of sources.pin are (default https://github.com/chariot-ai-dev).
@@ -76,15 +76,15 @@ tests() {
   if grep -q '^SKIPPED' "$OUT/tests.log"; then echo "check.sh: a test was skipped" >&2; exit 1; fi
 }
 
-# kept FOLDER: in each case there the chair, driving itself, hands over with the whole distance the rules keep before a road (ground.FRONT)
+# kept FOLDER: in each case there the chair, driving itself, hands over with the whole distance the rules keep before a road (ground.KEEP)
 kept() {
   "$PY" - "$OUT/$1" "$CHARIOT_INTENT" <<'P'
 import json, pathlib, sys
 sys.path.insert(0, sys.argv[2])
 from world import ground
 at = {p.parent.name: json.loads(p.read_text())["measured"]["stands_at"] for p in sorted(pathlib.Path(sys.argv[1]).glob("*/result.json"))}
-short = {k: v for k, v in at.items() if not v or v["to_road_m"] < ground.FRONT}
-print("before the road: at least %s m in %d cases, %s kept" % (min((v["to_road_m"] for v in at.values() if v), default=None), len(at), ground.FRONT))
+short = {k: v for k, v in at.items() if not v or v["to_road_m"] < ground.KEEP}
+print("before the road: at least %s m in %d cases, %s kept" % (min((v["to_road_m"] for v in at.values() if v), default=None), len(at), ground.KEEP))
 sys.exit("closer, or no hand-over: %s" % short if short or not at else 0)
 P
 }
@@ -133,7 +133,7 @@ P
 fault() {
   planted ground world/ground.py 'WALK = ("sidewalk", ' 'WALK = ("sidewalk", "crossing", ' S1 S1 "on_road_by_itself hands_over_s"
   planted silent world/motion.py 'end = self._leg_end()' 'end = None' S1 S1 hands_over_s
-  planted unchecked world/motion.py 'return all(self.ground.clear(poses) for' 'return True or all(self.ground.clear(poses) for' \
+  planted unchecked world/ground.py 'now = self.room(*poses[0], most=keep + 0.002)' 'return True' \
     turn turn-from-25 "on_road_by_itself off_the_way destination_s"
   planted brakes world/motion.py $'if self.person:\n            return "person"' \
     $'if self.person and self.r["fold"]["resp_lon"] == "none":\n            return "person"' \

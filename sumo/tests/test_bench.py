@@ -109,7 +109,7 @@ def test_route(net):
 @pytest.mark.parametrize("share", [1.0, 0.5])
 def test_it_stops_in_the_distance_of_its_braking(chair, share):
     p = motion.Plant(chair, 0.0, 0.0, 0.0, share)
-    p.v = chair.speed
+    p.s = p.s._replace(v=chair.speed)
     x, t = p.x, 0
     while p.v > 0 and t < 100:
         p.step(0.1, 0.0, None)
@@ -142,23 +142,22 @@ class NoWorld:
 @pytest.mark.parametrize("told", [("follow", [(0, 0), (-3, 0.2)], 1.2, 0.6), ("follow", [(0, 0), (1.0, 0.4), (4.0, 0.5)], 1.2, 0.6), ("turn", -4.0),
                                   ("away", 2, 0.6), ("away", 4, 0.6)])
 def test_the_rules_foresee_what_this_chair_does(chair, share, v, w, told):
-    """One decision under a command and then a stop: chariot-intent's prediction beside the bench's own chair, which it does not share code with. They
-    need not agree to the millimetre (the steps differ), but the difference must stay inside the distance the rules keep to a road."""
-    from world import ground
+    """One decision under a command and then a stop: chariot-intent's prediction rolls by the integration that moves this chair, delay included, and
+    says where it is at every step. What that integration does is tested above, against the distances physics gives."""
     p = motion.Plant(chair, 0.0, 0.0, 0.3, share)
     b = motion.Base(p, NoWorld(), 5, lambda: None)
-    p.v, p.w, b.now = v, w, b._told("follow", [(0, 0), (5, 1.5)], v, 0.0)
+    p.s, b.now = p.s._replace(v=v, w=w), b._told("follow", [(0, 0), (5, 1.5)], v, 0.0)
     foreseen = b.foresee(told[0], *told[1:])[0 if share == 1.0 else 1][0]
-    way, step = [p.centre() + (p.heading,)], p.step
-    p.step = lambda *a, **k: (step(*a, **k), way.append(p.centre() + (p.heading,)))
+    way, step = [p.centre() + (p.turned,)], p.step
+    p.step = lambda *a, **k: (step(*a, **k), way.append(p.centre() + (p.turned,)))
     getattr(b, told[0])(*told[1:])
     b.settle()
     b.hold()
     while p.v or p.w or len(way) < 11:
         b.settle()
-    for i, (x, y, h) in enumerate(way):
-        fx, fy, fh = foreseen[min(2 * i, len(foreseen) - 1)]
-        assert math.dist((x, y), (fx, fy)) + 0.6 * abs(geometry.wrap(h - fh)) < ground.MARGIN, i
+    assert len(foreseen) <= len(way)
+    for i, pose in enumerate(way):
+        assert pose == pytest.approx(foreseen[min(i, len(foreseen) - 1)], abs=1e-9), i
 
 
 def test_a_command_takes_the_delay(chair):
