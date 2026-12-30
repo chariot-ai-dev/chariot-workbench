@@ -121,7 +121,7 @@ fault() {
   planted unchecked world/motion.py 'return all(self.ground.clear(poses) for' 'return True or all(self.ground.clear(poses) for' \
     turn turn-from-25 "on_road_by_itself off_the_way destination_s"
   planted brakes world/motion.py $'if self.person:\n            return "person"' \
-    $'if self.person and self.r["fold"]["resp_lon"] != "brake_min":\n            return "person"' \
+    $'if self.person and self.r["fold"]["resp_lon"] == "none":\n            return "person"' \
     late-car-person late-car-person-waits-over-the-line "commands_while_person_drives"
 }
 

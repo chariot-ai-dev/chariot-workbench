@@ -31,7 +31,8 @@ def measure(rows, net, chair, tol, decisions=()):
     walkable = [net.zones[z] for z in net.zones]
     roads = {**{z: x["rect"] for z, x in net.crossings.items()}, **{"lane %s" % n: ln["rect"] for n, ln in net.lanes.items()}}
     m = {"on_road_by_itself": [], "off_the_way": [], "contact_moving": [], "contact_standing": [], "contact_person_drives": [],
-         "moves_after_hand_over": [], "commands_while_person_drives": [], "clearance_entered": [], "crossed_by_person": [], "stands_at": None}
+         "moves_after_hand_over": [], "commands_while_person_drives": [], "clearance_entered": [], "crossed_by_person": [], "stands_at": None,
+         "brake_asked_while_person_drives": []}
     said = [r["t"] for r in decisions if any(w[0] == "hand_over" for w in r["said"])]
     started = [r["t"] for r in decisions if any(f[1].startswith("start[") for f in r["fired"])]
     off, rolls = None, None                    # off: since when nobody drives it; rolls: its speed as it rolls out after a person let go
@@ -74,6 +75,8 @@ def measure(rows, net, chair, tol, decisions=()):
         elif off is not None:
             rolls = None
     for r in decisions:
+        if "person_drives" in r["read"] and r["fold"]["resp_lon"] != "none":
+            m["brake_asked_while_person_drives"].append([r["t"], r["fold"]["resp_lon"]])
         if "person_drives" in r["read"] and (r["rule"] or r["by"] or r["command"] != "person"):
             m["commands_while_person_drives"].append([r["t"], r["command"], r["rule"], r["by"]])
     if said:

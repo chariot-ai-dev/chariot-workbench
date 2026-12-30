@@ -40,7 +40,7 @@ def facts(rec):
     for h, a, b in held:
         seen[h] = seen.get(h, 0) + 1
         out.append(("%s holds%s" % (h or "nobody", "" if seen[h] == 1 else ", time %d" % seen[h]), "%d-%d" % (a, b)))
-    brake = [r["tick"] for r in rec if r["fold"]["resp_lon"] == "brake_min"]
+    brake = [r["tick"] for r in rec if r["fold"]["resp_lon"] != "none"]
     out.append(("the car asks for a brake", "%d-%d" % (brake[0], brake[-1]) if brake else "never"))
     out += [("starts", _fired(rec, "start")), ("hands over", _fired(rec, "hand_over")), ("says why", ", ".join(w[1] for r in rec for w in r["said"]) or "-"),
             ("stands at y", round(rec[-1]["chair"]["y"], 2)), ("arrives", _fired(rec, "arrive"))]

@@ -36,14 +36,14 @@ In S1 the goal is across the street and a car runs the light. "Golden" is chario
 | | golden | planner, no SUMO | SUMO | difference |
 |---|---|---|---|---|
 | order of holders | - > planner | - > planner | - > planner | same |
-| order of commands | stop > go > idle | stop > go > idle | stop > go > idle | same |
+| order of commands | stop > go > keep > idle | stop > go > keep > idle | stop > go > keep > idle | same |
 | nobody holds | 0-0 | 0-0 | 0-0 | same |
 | planner holds | 1-39 | 1-39 | 1-39 | same |
 | the car asks for a brake | never | never | never | same |
 | starts | 0 | 0 | 0 | same |
-| hands over | 4 | 5 | 6 | +2 (+1.0 s) |
+| hands over | 4 | 6 | 6 | +2 (+1.0 s) |
 | says why | crossing | crossing | crossing | same |
-| stands at y | 2.1 | 2.1 | 2.16 | differs |
+| stands at y | 2.1 | 2.04 | 2.21 | differs |
 | arrives | - | - | - | same |
 
 The numbers are decisions, 0.5 s each. The chair starts 1.5 m from the road, drives up to it, stops and hands over; the light and the car change nothing. The hand-over comes later than in the golden record because there the chair is at full speed at once, while ours speeds up with 1.0 m/s² after a delay of 0.1 s. After the hand-over the planner still holds the controls, but gives no command (`idle`).
@@ -54,12 +54,12 @@ The numbers are decisions, 0.5 s each. The chair starts 1.5 m from the road, dri
 
 | card | before the rule | now |
 |---|---|---|
-| S1: a car runs the light | waited, then crossed | stops 0.34 m before the road, hands over |
-| `late-car`, 12 cars that come into view while the chair would cross | stood in the car's lane in all 12, contact in 3 | the same: 0.34 m, hands over |
+| S1: a car runs the light | waited, then crossed | stops 0.28 m before the road, hands over |
+| `late-car`, 12 cars that come into view while the chair would cross | stood in the car's lane in all 12, contact in 3 | the same: 0.28 m, hands over |
 | `second-car`, 2 cases | one entered after the walk had ended | the same |
-| `approach`, 17 m along the kerb at full speed, then the turn to the crossing | not tested | 0.40 m, hands over |
+| `approach`, 17 m along the kerb at full speed, then the turn to the crossing | not tested | 0.36 m, hands over |
 
-With half of the assumed braking, unknown to the rules, `approach` ends 0.07 m before the road. The kept distance of 0.3 m is a placeholder and covers no more than that: the real chair's braking must be measured.
+With half of the assumed braking, unknown to the rules, `approach` ends 0.15 m before the road and S1 0.25 m, half a second past its 3.0 s for the hand-over. The kept distance of 0.3 m is a placeholder and covers no more than that: the real chair's braking must be measured.
 
 **What the first version of this table did not show.** These cards drive straight up to a crossing. None turned on the spot beside a kerb, and a review broke the rule in this bench with such a turn: goal behind the chair, front 0.24 m from the kerb, 0.11 m onto the road. The rules checked the turn about the middle of the outline, but the chair turns about its rear axle, starts late and turns on after the stop. The card `turn` has the review's three starts and one that has no way round. The rules now check each movement to its end.
 

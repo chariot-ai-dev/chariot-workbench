@@ -131,9 +131,12 @@ def judged(name, case, rec, rows, net, chair, facts, rules_cards, limits):
     lines = judge.verdict(m, limits, expected)
     failed = [k for k, _, _, ok in lines if not ok]
     missing = [c["id"] for c in case["cars"] if c["id"] not in facts["traffic_seen"]]
-    status = "world" if missing else "fail" if failed else "pass"
+    unasked = want.get("brake_asked_while_person_drives") and not m["brake_asked_while_person_drives"]
+    status = "world" if missing or unasked else "fail" if failed else "pass"
     if missing:
         ok, why = False, "never came: %s" % ", ".join(missing)
+    elif unasked:
+        ok, why = False, "the world model asked no brake while the person drove: the case shows nothing"
     elif want["verdict"] == "known":
         ok = sorted(failed) == sorted(want["fails"])
         why = "the known failure" if ok else "known to fail %s, failed %s" % (sorted(want["fails"]), sorted(failed))

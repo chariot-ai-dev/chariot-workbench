@@ -189,7 +189,8 @@ def rows(chair, poses, bodies=None, person=lambda i: False):
 
 
 def decision(t, said=(), fired=(), read=(), rule=None, command="person"):
-    return {"t": t, "said": [list(w) for w in said], "fired": [["wc", f] for f in fired], "read": list(read), "rule": rule, "by": None, "command": command}
+    return {"t": t, "said": [list(w) for w in said], "fired": [["wc", f] for f in fired], "read": list(read), "rule": rule, "by": None, "command": command,
+            "fold": {"resp_lon": "none"}}
 
 
 HANDS_OVER = decision(0.5, said=[("hand_over", "crossing")])
@@ -250,6 +251,23 @@ def test_a_contact_while_standing_or_with_a_person_driving_is_reported_and_no_fa
     for person, name in ((False, "contact_standing"), (True, "contact_person_drives")):
         r = rows(chair, [(61.5, 1.5, 0.0)] * 3, lambda i: {"b": PARKED}, lambda i: person)
         assert len(judge.measure(r, net, chair, 0.1)[name]) == 3 and failed(net, chair, r) == []
+
+
+@pytest.mark.parametrize("asked", ["brake_min_correct", "brake_min", "brake_max"])
+def test_a_brake_asked_while_a_person_drives_is_counted_and_a_case_that_needs_one_fails_without(net, chair, asked):
+    r = rows(chair, STAND)
+    said = {**decision(1.0, read=["person_drives"], command="person"), "fold": {"resp_lon": asked}}
+    assert judge.measure(r, net, chair, 0.1, [said])["brake_asked_while_person_drives"] == [[1.0, asked]]
+    case = next(c for n, c in run.cases(yaml.safe_load((CARDS / "late-car-person.yaml").read_text())) if n.endswith("waits-over-the-line"))
+    quiet = {"tick": 2, "said": [], "fired": [], "read": ["person_drives"], "rule": None, "by": None, "command": "person", "chair": {"cell": "c0_0"}, "fold": {"resp_lon": "none"}}
+    for fold, status in (("none", "world"), (asked, "fail")):
+        res = run.judged("x", case, [{**quiet, "fold": {"resp_lon": fold}}], r, net, chair, {"traffic_seen": ["late"]}, [], LIMITS)
+        assert res["status"] == status and not res["as_expected"]
+
+
+def test_the_rules_reckon_with_the_braking_this_bench_assumes(chair):
+    from world import host
+    assert host.BRAKE == chair.decel
 
 
 def test_a_limits_file_that_does_not_fit_is_refused(net, chair):
