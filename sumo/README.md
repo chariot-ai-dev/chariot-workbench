@@ -65,7 +65,7 @@ With half of the assumed braking, unknown to the rules, `approach` ends 0.07 m b
 
 `chairbench/sweep.py` tries many more starts, over angles and distances from the kerb. It has not been run in full yet, so the claim rests on the cards. A chair that stands along the kerb and very close to it refuses to set off and says `no_room`.
 
-**2. While a person drives, nothing interferes.** `late-car-person` has the same 12 cars. The chair hands over, a person drives it across, and the car comes into view when the chair is 1 m past the kerb line. The world model asks for a brake in ten of the twelve runs; none reaches the chair. The person starts it again on the other side and it drives to its goal.
+**2. While a person drives, nothing interferes.** `late-car-person` has the same 12 cars. The chair hands over, a person drives it across, and the car comes into view when the chair is 1 m past the kerb line. The world model asks no brake of the chair that moves there (before metis-worlds `7432a18` it did in ten of the twelve runs, which would have stopped the chair in the car's lane). In one more case, `waits-over-the-line`, the person stops with the front 0.6 m over the line and lets a car pass that runs the light: the world model asks for a brake in four decisions, and none reaches the chair. In every case the person starts it again on the other side and it drives to its goal.
 
 **This does not make the crossing safe.** In one run (runs the light, 50 km/h, far lane) the car hits the chair that the person drives. The bench reports such a contact and does not judge it. Section 5 says why it happens.
 
@@ -80,7 +80,7 @@ With half of the assumed braking, unknown to the rules, `approach` ends 0.07 m b
 | a crossing counts as ground for walking | the chair is on the road by itself, and does not hand over |
 | the rules are not told that the leg ends | the chair still stops before the road, because the motion side holds the rule by itself; it never says why |
 | no movement is checked before it begins | in `turn`, the front swings onto the road |
-| the brake for a car comes through while a person drives | the chair stops on the road and stays there |
+| the brake for a car comes through while a person drives | the bench finds the four decisions of `waits-over-the-line` in which somebody else commands the chair |
 
 Rules without the hand-over cannot be built at all: the linker refuses the image. The bench's own tests also give the judge one motion per limit that breaks this limit and no other.
 

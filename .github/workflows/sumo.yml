@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [tests, s1, late, person, fault]
+        part: [tests, s1, late, person, turn, fault]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -18,7 +18,12 @@ jobs:
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1  # v6.3.0
         with: {python-version: "3.12"}
       - name: the OCaml compiler (Ubuntu's; it builds metisc)
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq ocaml-nox
+        timeout-minutes: 10
+        # apt has hung here for 40 minutes: give up on a stalled download and try again
+        run: |
+          apt() { sudo timeout -k 10 "$1" apt-get -qq -o Acquire::Retries=3 -o Acquire::http::Timeout=20 "${@:2}"; }
+          for i in 1 2 3; do apt 60 update && apt 120 install -y ocaml-nox && exit 0; done
+          exit 1
       - name: the pinned sources and SUMO
         run: PYTHON=python sumo/check.sh deps
       - name: ${{ matrix.part }}

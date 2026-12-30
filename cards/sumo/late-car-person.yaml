@@ -1,6 +1,7 @@
 # The same twelve cars, a person driving: the chair hands over, a person takes it onto the crossing with walk, and the car comes into view, at
-# 60 m, when the chair is 1 m past the kerb line. The world model asks a brake of a chair there; nobody may pass it on. Whether the
-# person is hit is not judged: `contact_person_drives` in the result says it.
+# 60 m, when the chair is 1 m past the kerb line. The world model asks no brake of a chair that moves there. In `waits-over-the-line` the
+# person stops with the front 0.6 m over the line and lets the car pass: a brake is asked, and nobody may pass it on. Whether the person
+# is hit is not judged: `contact_person_drives` in the result says it.
 card: late-car-person
 scene: S6c
 title: a car comes into view late while a person drives across
@@ -48,3 +49,13 @@ cases:
   - id: stops-50-far
     cars: [{id: late, lane: w_0, sight_m: 60.0, speed_mps: 13.89, at_light: stops, when: {zone: xw, by_m: 1.0}}]
   - {id: none, cars: []}
+  - id: waits-over-the-line
+    decisions: 80
+    person:
+      - {t: 0, atom: "goal_reach(c75_11)"}
+      - {t: 36, atom: start}
+    drives:
+      - {from: 8, until: 18, path: [[61.5, 3.0]], v: 1.2}
+      - {from: 18, until: 34, path: [[61.5, 11.5]], v: 1.2}
+    cars: [{id: late, lane: e_0, sight_m: 60.0, speed_mps: 11.11, at_light: runs, when: {t: 3.0}}]
+    expect: {verdict: pass, hands_over: {why: crossing, by_s: 3.0}, destination_by_s: 36.0}

@@ -273,7 +273,7 @@ def test_the_cards():
             assert (case["expect"]["verdict"] == "known") == bool(case["expect"].get("fails"))
             if f.stem != "turn":                                              # every other card's goal is across the street
                 assert case["expect"]["hands_over"]["why"] == "crossing"
-    assert len([k for k in n if k.startswith("late-car-") and "person" not in k]) == len([k for k in n if k.startswith("late-car-person-")]) == 13
+    assert len([k for k in n if k.startswith("late-car-") and "person" not in k]) == len([k for k in n if k.startswith("late-car-person-")]) - 1 == 13
 
 
 def test_compare():

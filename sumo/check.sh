@@ -122,7 +122,7 @@ fault() {
     turn turn-from-25 "on_road_by_itself off_the_way destination_s"
   planted brakes world/motion.py $'if self.person:\n            return "person"' \
     $'if self.person and self.r["fold"]["resp_lon"] != "brake_min":\n            return "person"' \
-    late-car-person late-car-person-runs-30-far "on_road_by_itself commands_while_person_drives destination_s"
+    late-car-person late-car-person-waits-over-the-line "commands_while_person_drives"
 }
 
 case ${1:-all} in
