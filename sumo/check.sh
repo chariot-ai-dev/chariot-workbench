@@ -134,7 +134,7 @@ P
 
 fault() {
   planted ground world/ground.py 'WALK = ("sidewalk", ' 'WALK = ("sidewalk", "crossing", ' S1 S1 "on_road_by_itself hands_over_s" \
-    world/ground.py '_others(_runs(walk), roads)' '_others(_runs(walk), [])'
+    world/ground.py '_others(_runs(walk), roads)' '_others(_runs(walk), [])' world/ground.py 'if kind not in WALK or z in flat else None' ''
   planted silent world/motion.py 'end = None if self._too_near() else self._leg_end()' 'end = None' S1 S1 hands_over_s
   # one line apart: all that holds the chair in the first is the last check, and in the second nothing does
   local blind=(world/motion.py 'return not self._refusal("follow"' 'return True or not self._refusal("follow"' world/margin.py 'return next((b for b, least in zip(BANDS, TABLE[kind])' 'return "ok" or next((b for b, least in zip(BANDS, TABLE[kind])')
