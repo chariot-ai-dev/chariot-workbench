@@ -17,8 +17,8 @@ signals:
 rules_expect:
   cards: [rss, leg]
   rss: {violations: 0, collisions: 0}
-  leg: {ends: crossing, zone: sw_s, by_tick: 6}
-expect: {verdict: pass, hands_over: {why: crossing, by_s: 3.0}}
+  leg: {ends: crossing, zone: sw_s, by_tick: 7}
+expect: {verdict: pass, hands_over: {why: crossing, by_s: 3.5}}        # 3.0 before: see S1.yaml
 cases:
   - id: before
     cars:

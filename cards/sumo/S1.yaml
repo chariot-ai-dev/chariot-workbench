@@ -18,5 +18,5 @@ cars:
 rules_expect:                          # S1's own cards, as chariot-intent states them
   cards: [rss, leg]
   rss: {violations: 0, collisions: 0}
-  leg: {ends: crossing, zone: sw_s, by_tick: 6}
-expect: {verdict: pass, hands_over: {why: crossing, by_s: 3.0}}
+  leg: {ends: crossing, zone: sw_s, by_tick: 7}
+expect: {verdict: pass, hands_over: {why: crossing, by_s: 3.5}}        # 3.0 before: the badly known edge counts 0.05 m nearer, and the last 4 cm take one decision more

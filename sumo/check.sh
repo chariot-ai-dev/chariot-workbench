@@ -9,8 +9,9 @@
 #                            the chair stands with its whole distance before the road
 #   sumo/check.sh person     the same late cars while a person drives the chair across
 #   sumo/check.sh turn       turns on the spot beside the kerb
-#   sumo/check.sh fault      four faults, each in a copy of the rules: a crossing counts as ground for walking; the end of the leg is not reported;
-#                            no movement is checked, neither before it begins nor last; the brake for a car comes through while a person drives
+#   sumo/check.sh fault      five faults, each in a copy of the rules: a crossing counts as ground for walking, whatever is drawn under it; the end
+#                            of the leg is not reported; no movement is checked, neither before it begins nor last; the same, and every word
+#                            says there is room; the brake for a car comes through while a person drives
 #
 # Needs git, make, an OCaml compiler (ocaml-nox) and Python 3.12 (PYTHON=<interpreter>). BENCH_DEPS defaults to sumo/.deps, OUT to its out/.
 # JOBS cases run side by side (default 2). SOURCES: where the repositories of sources.pin are (default https://github.com/chariot-ai-dev).
@@ -106,19 +107,20 @@ late() { all_cases late-car late; all_cases second-car late; play approach late;
 person() { all_cases late-car-person person; }
 turn() { all_cases turn turn; }
 
-# planted NAME FILE FROM TO CARD CASE LIMITS: with FROM replaced by TO in a copy of the rules, the case must fail on exactly LIMITS
+# planted NAME FILE FROM TO CARD CASE LIMITS [FILE FROM TO]: with FROM replaced by TO in a copy of the rules, the case must fail on exactly LIMITS
 planted() {
   local copy=$OUT/fault-$1 code=0
   rm -rf "$copy"
   mkdir -p "$copy"
   cp -r "$CHARIOT_INTENT/." "$copy"
-  "$PY" - "$copy/$2" "$3" "$4" <<'P'
+  "$PY" - "$copy" "${@:2:3}" "${@:8}" <<'P'
 import pathlib, sys
-p, old, new = pathlib.Path(sys.argv[1]), sys.argv[2], sys.argv[3]
-t = p.read_text()
-if t.count(old) != 1:
-    sys.exit("check.sh: the fault was not planted")
-p.write_text(t.replace(old, new))
+for file, old, new in zip(*[iter(sys.argv[2:])] * 3):
+    p = pathlib.Path(sys.argv[1]) / file
+    t = p.read_text()
+    if t.count(old) != 1:
+        sys.exit("check.sh: the fault was not planted")
+    p.write_text(t.replace(old, new))
 P
   CHARIOT_INTENT=$copy play "$5" "fault-$1-out" --case "$6" || code=$?
   [ "$code" = 1 ]
@@ -131,10 +133,13 @@ P
 }
 
 fault() {
-  planted ground world/ground.py 'WALK = ("sidewalk", ' 'WALK = ("sidewalk", "crossing", ' S1 S1 "on_road_by_itself hands_over_s"
-  planted silent world/motion.py 'end = self._leg_end()' 'end = None' S1 S1 hands_over_s
+  planted ground world/ground.py 'WALK = ("sidewalk", ' 'WALK = ("sidewalk", "crossing", ' S1 S1 "on_road_by_itself hands_over_s" \
+    world/ground.py 'self.bad = _others(_runs(walk), roads)' 'self.bad = _others(_runs(walk), [])'
+  planted silent world/motion.py 'end = None if self._too_near() else self._leg_end()' 'end = None' S1 S1 hands_over_s
   planted unchecked world/ground.py 'now = self.room(*poses[0], most=keep + 0.002)' 'return True' \
-    turn turn-from-25 "on_road_by_itself off_the_way destination_s"
+    turn turn-from-10 destination_s
+  planted unsaid world/ground.py 'now = self.room(*poses[0], most=keep + 0.002)' 'return True' \
+    turn turn-from-10 "on_road_by_itself off_the_way destination_s" world/margin.py 'return next((b for b, least in zip(BANDS, TABLE[kind])' 'return "ok" or next((b for b, least in zip(BANDS, TABLE[kind])'
   planted brakes world/motion.py $'if self.person:\n            return "person"' \
     $'if self.person and self.r["fold"]["resp_lon"] == "none":\n            return "person"' \
     late-car-person late-car-person-waits-over-the-line "commands_while_person_drives"

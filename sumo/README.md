@@ -35,18 +35,20 @@ In S1 the goal is across the street and a car runs the light. "Golden" is chario
 
 | | golden | planner, no SUMO | SUMO | difference |
 |---|---|---|---|---|
-| order of holders | - > planner | - > planner | - > planner | same |
-| order of commands | stop > go > keep > idle | stop > go > keep > idle | stop > go > keep > idle | same |
+| order of holders | - > planner | - > planner | - > planner > nav > planner | differs |
+| order of commands | stop > go > idle | stop > go > keep > idle | stop > go > keep > idle | differs |
 | nobody holds | 0-0 | 0-0 | 0-0 | same |
-| planner holds | 1-39 | 1-39 | 1-39 | same |
+| planner holds | 1-39 | 1-39 | 1-7 | differs |
 | the car asks for a brake | never | never | never | same |
 | starts | 0 | 0 | 0 | same |
-| hands over | 4 | 6 | 6 | +2 (+1.0 s) |
+| hands over | 4 | 5 | 7 | +3 (+1.5 s) |
 | says why | crossing | crossing | crossing | same |
-| stands at y | 2.1 | 2.04 | 2.04 | differs |
+| stands at y | 1.99 | 1.98 | 2.02 | differs |
 | arrives | - | - | - | same |
+| nav holds | - | - | 8-9 | differs |
+| planner holds, time 2 | - | - | 10-39 | differs |
 
-The numbers are decisions, 0.5 s each. The chair starts 1.5 m from the road, drives up to it, stops and hands over; the light and the car change nothing. The hand-over comes later than in the golden record because there the chair is at full speed at once, while ours speeds up with 1.0 m/s² after a delay of 0.1 s. After the hand-over the planner still holds the controls, but gives no command (`idle`).
+The numbers are decisions, 0.5 s each. The chair starts 1.5 m from the road, drives up to it, stops and hands over; the light and the car change nothing. The hand-over comes later than in the golden record because there the chair is at full speed at once, while ours speeds up with 1.0 m/s² after a delay of 0.1 s. In SUMO the last 4 cm are rolled at 0.08 m/s, which the rules read as blocked: `nav` takes the controls for two decisions after the hand-over and gives them back. Whoever holds them then, no command comes (`idle`).
 
 ## 3. What the bench shows
 
@@ -54,20 +56,20 @@ The numbers are decisions, 0.5 s each. The chair starts 1.5 m from the road, dri
 
 | card | before the rule | now |
 |---|---|---|
-| S1: a car runs the light | waited, then crossed | stops 0.45 m before the road, hands over |
-| `late-car`, 12 cars that come into view while the chair would cross | stood in the car's lane in all 12, contact in 3 | the same: 0.45 m, hands over |
+| S1: a car runs the light | waited, then crossed | stops 0.48 m before the road, hands over |
+| `late-car`, 12 cars that come into view while the chair would cross | stood in the car's lane in all 12, contact in 3 | the same: 0.52 m, hands over |
 | `second-car`, 2 cases | one entered after the walk had ended | the same |
-| `approach`, 17 m along the kerb at full speed, then the turn to the crossing | not tested | 0.33 m, hands over |
+| `approach`, 17 m along the kerb at full speed, then the turn to the crossing | not tested | 0.39 m, hands over |
 
-The rules keep 0.30 m to a road and to unknown ground, on all sides, and `check.sh` holds the cases of this table to that. The last check before every command rolls the chair forward with the function that also moves it in this bench (`Drive` in chariot-intent, `world/swept.py`): where the rules say it will stop is where it stops here. So this bench cannot find an error in that function; `tests/test_bench.py` compares it with the distances physics gives.
+Before a road the chair stands with at least 0.35 m, the full room and half a cell for a badly known edge, and `check.sh` holds the cases of this table to that. Beside a road it may use less, and is slower there: 0.5 m/s, then 0.2 m/s, then it stops (chariot-intent, `behaviour/ROAD.md`). The last check before every command rolls the chair forward with the function that also moves it in this bench (`Drive` in chariot-intent, `world/swept.py`): where the rules say it will stop is where it stops here. So this bench cannot find an error in that function; `tests/test_bench.py` compares it with the distances physics gives.
 
-The hand-over at 3.0 s has no reserve to speak of: the chair stands from 2.9 s, and a decision later is 3.5 s.
+In S1 and `second-car` the hand-over comes at 3.5 s, one decision later than before 2026-12-30: the line ends 5 cm earlier, and the last centimetres are rolled at 0.08 m/s.
 
-With half of the assumed braking, unknown to the rules, `approach` ends 0.32 m before the road, S1 0.40 m but half a second past its 3.0 s, and `turn` still passes. These are three cards; chariot-intent's random test shows how often half braking breaks the 0.30 m. The real chair's braking must be measured.
+With half of the assumed braking, unknown to the rules, `approach` ends 0.32 m before the road, S1 0.47 m, and `turn` still passes. These are three cards; chariot-intent's random test shows more (`behaviour/ROAD.md`). The real chair's braking must be measured.
 
-**What the first version of this table did not show.** These cards drive straight up to a crossing. None turned on the spot beside a kerb, and a review broke the rule in this bench with such a turn: goal behind the chair, front 0.24 m from the kerb, 0.11 m onto the road. The rules checked the turn about the middle of the outline, but the chair turns about its rear axle, starts late and turns on after the stop. The card `turn` has the review's three starts, which now turn away from the kerb first, and one that has no way round. The rules now check each movement to its end, and every command last.
+**What the first version of this table did not show.** These cards drive straight up to a crossing. None turned on the spot beside a kerb, and a review broke the rule in this bench with such a turn: goal behind the chair, front 0.24 m from the kerb, 0.11 m onto the road. The rules checked the turn about the middle of the outline, but the chair turns about its rear axle, starts late and turns on after the stop. The card `turn` has the review's three starts, which now turn away from the kerb first, and one that has no way round. One of the three was moved 8 cm away from the kerb: as near as it was, no start is taken any more. The rules now check each movement to its end, and every command last.
 
-`chairbench/sweep.py` tries many more starts, over angles and distances from the kerb. It has not been run in full since the last change, so the claim rests on the cards and on chariot-intent's random test, which moves the same model. A chair that stands so close to the kerb that every movement would bring it nearer refuses to set off and says `no_room`.
+`chairbench/sweep.py` tries many more starts, over angles and distances from the kerb. It has not been run in full since the last change, so the claim rests on the cards and on chariot-intent's random test, which moves the same model. A chair from which every movement would bring a corner over the kerb hands over and says `no_room`; one that is nearer than 0.10 m, with 0.05 m for a badly known edge, does not take a start.
 
 **2. While a person drives, nothing interferes.** `late-car-person` has the same 12 cars. The chair hands over, a person drives it across, and the car comes into view when the chair is 1 m past the kerb line. The world model asks no brake of the chair that moves there (before metis-worlds `7432a18` it did in ten of the twelve runs, which would have stopped the chair in the car's lane). In one more case, `waits-over-the-line`, the person stops with the front 0.6 m over the line and lets a car pass that runs the light: the world model asks for a brake in four decisions, and none reaches the chair. In every case the person starts it again on the other side and it drives to its goal.
 
@@ -77,13 +79,14 @@ With half of the assumed braking, unknown to the rules, `approach` ends 0.32 m b
 
 ## 4. Does it find a fault that was put there?
 
-`check.sh fault` plants four faults, each in a copy of the rules, and requires exactly the expected limits to fail:
+`check.sh fault` plants five faults, each in a copy of the rules, and requires exactly the expected limits to fail:
 
 | fault | result |
 |---|---|
-| a crossing counts as ground for walking | the chair is on the road by itself, and does not hand over |
+| a crossing counts as ground for walking, whatever is drawn under it | the chair is on the road by itself, and does not hand over |
 | the rules are not told that the leg ends | the chair still stops before the road, because the motion side holds the rule by itself; it never says why |
-| no movement is checked, neither before it begins nor last | in `turn`, the front swings onto the road |
+| no movement is checked, neither before it begins nor last | in `turn`, the front swings towards the road; the word on that side becomes `critical`, and the rules stop the chair 0.13 m before it and hand over |
+| the same, and every word says there is room | in `turn`, the front swings onto the road |
 | the brake for a car comes through while a person drives | the bench finds the four decisions of `waits-over-the-line` in which somebody else commands the chair |
 
 Rules without the hand-over cannot be built at all: the linker refuses the image. The bench's own tests also give the judge one motion per limit that breaks this limit and no other.

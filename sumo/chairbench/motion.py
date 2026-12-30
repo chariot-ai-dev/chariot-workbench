@@ -30,10 +30,10 @@ class Plant:
     def centre(self):
         return self.x + self.c.centre * math.cos(self.turned), self.y + self.c.centre * math.sin(self.turned)
 
-    def step(self, dt, speed, path, back=False, turn=None):
+    def step(self, dt, speed, path, back=False, turn=None, rate=math.inf):
         """One step of DT towards SPEED along PATH [(x, y)] for the centre; no path: straight on. BACK: drive it in reverse. TURN: instead,
-        on the spot until `turned` is this."""
-        self.s = drive(self.c, dt).step(self.s, {"speed": speed, "path": path, "back": back, "turn": turn}, self.brake)
+        on the spot until `turned` is this. RATE: turning no faster than this, rad/s."""
+        self.s = drive(self.c, dt).step(self.s, {"speed": speed, "path": path, "back": back, "turn": turn, "rate": rate}, self.brake)
 
 
 class Base:
@@ -44,7 +44,7 @@ class Base:
         self.p, self.world, self.steps, self.on_tick = plant, world, steps, on_tick
         self.now = self.next = {"speed": 0.0, "path": None}            # Plant.step's: in force, and as just commanded
         self.axle = plant.c.centre
-        self.wait = int(round(plant.c.delay / world.dt))
+        self.wait, self.rate = int(round(plant.c.delay / world.dt)), math.inf
 
     def bind(self, truth):
         pass
@@ -67,13 +67,13 @@ class Base:
 
     def _told(self, what, *args):
         if what == "follow" and len(args[0]) > 1 and args[1] > 0.0:
-            return {"speed": args[1], "path": [tuple(p) for p in args[0]]}
+            return {"speed": args[1], "path": [tuple(p) for p in args[0]], "rate": self.rate}
         if what == "away":
             h, at = args[0] * math.pi / 4, self.p.centre()
-            return {"speed": self.p.c.speed, "path": [at, (at[0] + args[1] * math.cos(h), at[1] + args[1] * math.sin(h))],
+            return {"speed": args[1] / (self.steps * self.world.dt), "rate": self.rate, "path": [at, (at[0] + args[1] * math.cos(h), at[1] + args[1] * math.sin(h))],
                     "back": abs(wrap(h - self.p.heading)) > math.pi / 2}
         if what == "turn":
-            return {"speed": 0.0, "path": None, "turn": self.p.turned + args[0]}
+            return {"speed": 0.0, "path": None, "turn": self.p.turned + args[0], "rate": self.rate}
         return {"speed": 0.0, "path": None}
 
     def follow(self, path, v, along):
@@ -87,6 +87,9 @@ class Base:
 
     def turn(self, by):
         self.next = self._told("turn", by)
+
+    def limit(self, rate):
+        self.rate = math.inf if rate is None else rate
 
     def coming(self):
         d, s = drive(self.p.c, self.world.dt), self.p.s

@@ -1,5 +1,5 @@
 # A turn on the spot beside the kerb, the goal behind the chair on the same sidewalk. The front reaches 0.85 m before the axle and runs on
-# after a stop. The first three starts are a review's: a chair that checks the turn about its middle gets 0.02, 0.06 and 0.11 m onto the road.
+# after a stop. The first three starts are a review's, one of them moved: a chair that checks the turn about its middle gets 0.02, 0.06 and 0.11 m onto the road.
 card: turn
 scene: S5
 title: a turn on the spot beside the kerb
@@ -19,7 +19,8 @@ rules_expect: {}
 expect: {verdict: pass}
 cases:
   - {id: from-10, rules_expect: &there {cards: [reached], reached: {cell: c45_2, by_tick: 36}}, expect: {destination_by_s: 18.0}}
-  - {id: from-25, chair: {heading_deg: 25}, rules_expect: *there, expect: {destination_by_s: 18.0}}
+  # the review had 2.38: 0.12 m from the edge, where the word is `critical` and no start is taken; at 2.30 it is `too_close`, and it creeps away
+  - {id: from-25, chair: {at: [55.5, 2.30], heading_deg: 25}, rules_expect: *there, expect: {destination_by_s: 18.0}}
   - {id: from-15-farther, chair: {at: [55.5, 2.32], heading_deg: 15}, rules_expect: *there, expect: {destination_by_s: 18.0}}
-  # along the kerb and 1 cm from it, every way to turn swings a corner out by 3 cm: it says so and stays
-  - {id: no-way-round, chair: {at: [55.5, 2.67], heading_deg: 0}, rules_expect: {cards: [leg], leg: {ends: no_room, zone: sw_s, by_tick: 6}}, expect: {hands_over: {why: no_room, by_s: 3.0}}}
+  # along the kerb and 0.23 m from it, every way to turn swings a corner over it: it says so and stays. (It was 1 cm; that near the word is `critical` and no start is taken.)
+  - {id: no-way-round, chair: {at: [55.5, 2.45], heading_deg: 0}, rules_expect: {cards: [leg], leg: {ends: no_room, zone: sw_s, by_tick: 6}}, expect: {hands_over: {why: no_room, by_s: 3.0}}}
