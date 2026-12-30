@@ -60,6 +60,11 @@ class Base:
         """The bench's chair has no height sensor: its drawn map is all it knows of the ground."""
         return None
 
+    def fix(self, k):
+        """The bench tells it where it is, exactly."""
+        from world.base import SURE            # chariot-intent's
+        return SURE
+
     def kerbs(self, k):
         """… and nothing that sees kerbs."""
         return []

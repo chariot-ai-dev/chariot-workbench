@@ -135,7 +135,7 @@ class Network:
 
     def chair_net(self):
         """The network in the form of chariot-intent's scenes/nets/*.yaml, cut to the area. A crossing's end the chair cannot pass is a kerb."""
-        zones = [{"id": z, "kind": "sidewalk", "rect": self.zones[z]} for z in self.spec["sidewalks"]]
+        zones = [{"id": z, "kind": "sidewalk", "highest_step": self.spec["highest_step"], "rect": self.zones[z]} for z in self.spec["sidewalks"]]
         zones += [{"id": z, "kind": "crossing", "rect": c["rect"], "lanes": c["lanes"]} for z, c in self.crossings.items()]
         a = self.area
         road = [r for r in (ln["rect"] for ln in self.lanes.values())]
