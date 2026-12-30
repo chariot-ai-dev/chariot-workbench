@@ -85,8 +85,8 @@ With half of the assumed braking, unknown to the rules, `approach` ends 0.32 m b
 |---|---|
 | a crossing counts as ground for walking, whatever is drawn under it | the chair is on the road by itself, and does not hand over |
 | the rules are not told that the leg ends | the chair still stops before the road, because the motion side holds the rule by itself; it never says why |
-| no movement is checked, neither before it begins nor last | in `turn`, the front swings towards the road; the word on that side becomes `critical`, and the rules stop the chair 0.13 m before it and hand over |
-| the same, and every word says there is room | in `turn`, the front swings onto the road |
+| no plan is checked, and every word says there is room: only the last check is left | in `turn`, the front would swing over the road; the last check refuses the turn, and the chair stands and never arrives |
+| the same, and the last check is skipped: one line more | in `turn`, the front swings onto the road |
 | the brake for a car comes through while a person drives | the bench finds the four decisions of `waits-over-the-line` in which somebody else commands the chair |
 
 Rules without the hand-over cannot be built at all: the linker refuses the image. The bench's own tests also give the judge one motion per limit that breaks this limit and no other.

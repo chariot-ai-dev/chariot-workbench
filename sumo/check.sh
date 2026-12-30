@@ -10,8 +10,8 @@
 #   sumo/check.sh person     the same late cars while a person drives the chair across
 #   sumo/check.sh turn       turns on the spot beside the kerb
 #   sumo/check.sh fault      five faults, each in a copy of the rules: a crossing counts as ground for walking, whatever is drawn under it; the end
-#                            of the leg is not reported; no movement is checked, neither before it begins nor last; the same, and every word
-#                            says there is room; the brake for a car comes through while a person drives
+#                            of the leg is not reported; no plan is checked and every word says there is room, so that only the last check is
+#                            left; the same, and that is skipped too; the brake for a car comes through while a person drives
 #
 # Needs git, make, an OCaml compiler (ocaml-nox) and Python 3.12 (PYTHON=<interpreter>). BENCH_DEPS defaults to sumo/.deps, OUT to its out/.
 # JOBS cases run side by side (default 2). SOURCES: where the repositories of sources.pin are (default https://github.com/chariot-ai-dev).
@@ -134,12 +134,14 @@ P
 
 fault() {
   planted ground world/ground.py 'WALK = ("sidewalk", ' 'WALK = ("sidewalk", "crossing", ' S1 S1 "on_road_by_itself hands_over_s" \
-    world/ground.py 'self.bad = _others(_runs(walk), roads)' 'self.bad = _others(_runs(walk), [])'
+    world/ground.py '_others(_runs(walk), roads)' '_others(_runs(walk), [])'
   planted silent world/motion.py 'end = None if self._too_near() else self._leg_end()' 'end = None' S1 S1 hands_over_s
-  planted unchecked world/ground.py 'now = self.room(*poses[0], most=keep + 0.002)' 'return True' \
-    turn turn-from-10 destination_s
-  planted unsaid world/ground.py 'now = self.room(*poses[0], most=keep + 0.002)' 'return True' \
-    turn turn-from-10 "on_road_by_itself off_the_way destination_s" world/margin.py 'return next((b for b, least in zip(BANDS, TABLE[kind])' 'return "ok" or next((b for b, least in zip(BANDS, TABLE[kind])'
+  # one line apart: all that holds the chair in the first is the last check, and in the second nothing does
+  local blind=(world/motion.py 'return not self._refusal("follow"' 'return True or not self._refusal("follow"' world/margin.py 'return next((b for b, least in zip(BANDS, TABLE[kind])' 'return "ok" or next((b for b, least in zip(BANDS, TABLE[kind])')
+  local plans=(world/motion.py 'return not any(self._against(p, ("road",)' 'return True or not any(self._against(p, ("road",)')
+  planted alone "${plans[@]}" turn turn-from-10 destination_s "${blind[@]}"
+  planted skipped "${plans[@]}" turn turn-from-10 "on_road_by_itself off_the_way destination_s" "${blind[@]}" \
+    world/motion.py 'self.refused = self._refusal(what, *args) if what != "hold" else None' 'self.refused = None'
   planted brakes world/motion.py $'if self.person:\n            return "person"' \
     $'if self.person and self.r["fold"]["resp_lon"] == "none":\n            return "person"' \
     late-car-person late-car-person-waits-over-the-line "commands_while_person_drives"

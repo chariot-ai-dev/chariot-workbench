@@ -56,6 +56,14 @@ class Base:
     def people(self, k):
         return self.world.truth()
 
+    def terrain(self, k):
+        """The bench's chair has no height sensor: its drawn map is all it knows of the ground."""
+        return None
+
+    def kerbs(self, k):
+        """… and nothing that sees kerbs."""
+        return []
+
     def global_path(self, goal):
         return None
 
