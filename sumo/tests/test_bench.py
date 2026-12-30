@@ -148,7 +148,7 @@ def test_the_rules_foresee_what_this_chair_does(chair, share, v, w, told):
     p = motion.Plant(chair, 0.0, 0.0, 0.3, share)
     b = motion.Base(p, NoWorld(), 5, lambda: None)
     p.v, p.w, b.now = v, w, b._told("follow", [(0, 0), (5, 1.5)], v, 0.0)
-    foreseen = b.foresee(told[0], *told[1:])[0 if share == 1.0 else 1]
+    foreseen = b.foresee(told[0], *told[1:])[0 if share == 1.0 else 1][0]
     way, step = [p.centre() + (p.heading,)], p.step
     p.step = lambda *a, **k: (step(*a, **k), way.append(p.centre() + (p.heading,)))
     getattr(b, told[0])(*told[1:])

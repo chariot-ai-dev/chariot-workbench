@@ -5,7 +5,8 @@
 #   sumo/check.sh deps       fetch the commits of sources.pin into $BENCH_DEPS, the Metis toolchain of chariot-intent, and SUMO by hash
 #   sumo/check.sh tests      the bench's own tests; a skipped test is a failure
 #   sumo/check.sh s1         S1 twice, with an identical record; its table beside chariot-intent's record is the committed one
-#   sumo/check.sh late       the cars that come late and the second car, the chair by itself; and the longer way along the kerb
+#   sumo/check.sh late       the cars that come late and the second car, the chair by itself; and the longer way along the kerb; in each, as in S1,
+#                            the chair stands with its whole distance before the road
 #   sumo/check.sh person     the same late cars while a person drives the chair across
 #   sumo/check.sh turn       turns on the spot beside the kerb
 #   sumo/check.sh fault      four faults, each in a copy of the rules: a crossing counts as ground for walking; the end of the leg is not reported;
@@ -75,9 +76,23 @@ tests() {
   if grep -q '^SKIPPED' "$OUT/tests.log"; then echo "check.sh: a test was skipped" >&2; exit 1; fi
 }
 
+# kept FOLDER: in each case there the chair, driving itself, hands over with the whole distance the rules keep before a road (ground.FRONT)
+kept() {
+  "$PY" - "$OUT/$1" "$CHARIOT_INTENT" <<'P'
+import json, pathlib, sys
+sys.path.insert(0, sys.argv[2])
+from world import ground
+at = {p.parent.name: json.loads(p.read_text())["measured"]["stands_at"] for p in sorted(pathlib.Path(sys.argv[1]).glob("*/result.json"))}
+short = {k: v for k, v in at.items() if not v or v["to_road_m"] < ground.FRONT}
+print("before the road: at least %s m in %d cases, %s kept" % (min((v["to_road_m"] for v in at.values() if v), default=None), len(at), ground.FRONT))
+sys.exit("closer, or no hand-over: %s" % short if short or not at else 0)
+P
+}
+
 s1() {
   play S1 first
   play S1 second
+  kept first
   diff -r "$OUT/first/S1" "$OUT/second/S1"
   echo "S1 twice: identical, $(cat "$OUT/first/S1/decisions.jsonl" "$OUT/first/S1/motion.jsonl" | sha256sum | cut -c1-16)"
   "$PY" -m chairbench.planned S1 "$OUT/first/planned.jsonl"
@@ -87,7 +102,7 @@ s1() {
   echo "S1's table: as committed"
 }
 
-late() { all_cases late-car late; all_cases second-car late; play approach late; }
+late() { all_cases late-car late; all_cases second-car late; play approach late; kept late; }
 person() { all_cases late-car-person person; }
 turn() { all_cases turn turn; }
 
@@ -129,5 +144,5 @@ case ${1:-all} in
   deps) deps ;;
   tests | s1 | late | person | turn | fault) use_deps; "$1" ;;
   all) deps; use_deps; tests; s1; late; person; turn; fault; echo "check.sh: all passed" ;;
-  *) sed -n '2,16s/^# \{0,1\}//p' "$0"; exit 2 ;;
+  *) sed -n '2,17s/^# \{0,1\}//p' "$0"; exit 2 ;;
 esac

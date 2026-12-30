@@ -87,6 +87,7 @@ class Base:
     def __init__(self, plant, world, steps, on_tick):
         self.p, self.world, self.steps, self.on_tick = plant, world, steps, on_tick
         self.now = self.next = {"speed": 0.0, "path": None}            # Plant.step's: in force, and as just commanded
+        self.delay = plant.c.delay
         self.wait = int(round(plant.c.delay / world.dt))
 
     def bind(self, truth):
@@ -141,7 +142,7 @@ class Base:
             return swept.Follow(told["path"], told["speed"], told.get("back", False)) if told["path"] and told["speed"] > 0.0 else swept.Stop()
         d = swept.Drive(c.centre, c.delay, c.accel, c.decel, c.turn_rate, c.turn_accel, LOOK, GAIN, TURN_FIRST)
         ask = p.centre() + (p.heading, p.v, p.w, of(self.now), of(self._told(what, *args)))
-        return d.roll(*ask, lasts=self.steps * self.world.dt) + d.roll(*ask)
+        return tuple(zip(d.roll(*ask, lasts=self.steps * self.world.dt), d.roll(*ask)))    # (braking as stated, weaker)
 
     def floor_stopped(self):
         return False
