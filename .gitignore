@@ -12,3 +12,5 @@ __pycache__/
 .bazelrc.user
 .bazelrc.host
 MODULE.bazel.lock
+/cockpit/*.conf
+/cockpit/*.running

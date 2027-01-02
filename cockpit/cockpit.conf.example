@@ -1,0 +1,24 @@
+# Copy to cockpit.conf (not in git) and fill in.
+# --- server: where the simulator runs, reached by ssh
+SERVER=user@host
+ROOT=/path/on/the/server/cockpit        # our own folder there: src, out, home
+ADDRESS=                                # the one address the page listens on; empty: the server's own Tailscale address
+PORT=8470                               # or the next free one
+IMAGE=image:tag                         # Ubuntu 22.04 with g++
+GPU=0
+CPUS=0-7
+MEMORY=24g
+CARLA=/path/CARLA_0.9.15
+CARLA_PY=/path/with/the/carla/python/package
+CARLA_LIBS=/path/with/libvulkan/and/its/friends
+PYTHON_HOME=/path:/path                 # from:to, mounted read-only; holds PYTHON
+PYTHON=/path/bin/python                 # 3.10 with numpy, PyYAML and Pillow
+VK_ICD=/usr/share/vulkan/icd.d/nvidia_icd.json
+# --- both
+METISC=                                 # metis-lang's compiler (src/metisc), for the rules of parking; empty: no parking
+LENS=                                   # a camera calibration (json, cameras[0].intrinsics); empty: the maker's angles
+MORE=                                   # more words for sidecar.py, for example --walkers 0
+# --- local: a CARLA that already runs on this machine
+LOCAL_PYTHON=python3                    # with numpy, PyYAML and Pillow
+LOCAL_CARLA_PY=
+LOCAL_OUT=/tmp/chariot-cockpit

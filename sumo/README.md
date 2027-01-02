@@ -93,7 +93,7 @@ Rules without the hand-over cannot be built at all: the linker refuses the image
 
 ## 5. How far one must see to cross
 
-No longer a requirement for self-driving, but useful for a later warning to the person who crosses. With the **assumed** speed of 1.2 m/s, the chair is out of the path of a car 3.1 s after the kerb line in the near lane, and after 6.0 s in the far lane. The sight needed is the car's speed times this time, plus 2.6 m for the two bodies, without reserve:
+No longer a requirement for self-driving, but useful for a later warning to the person who crosses. At 1.2 m/s (below its limit of 1.5), the chair is out of the path of a car 3.1 s after the kerb line in the near lane, and after 6.0 s in the far lane. The sight needed is the car's speed times this time, plus 2.6 m for the two bodies, without reserve:
 
 | car | near lane | far lane |
 |---|---|---|
@@ -142,7 +142,7 @@ The person has the chair's length and width, but SUMO only hosts the pose. Two c
 A simple model of a differential-drive chair: position and heading of the rear axle's middle, speed `v` and turn rate `w`, each with a limit and a limited rate of change, a reaction delay, and turning on the spot. No slip, no casters, no slope.
 
 - Shape and limits come from `config/geometry` in the chariot master, not from numbers copied into the bench. The outline (`plant/chair_plant.geometry.json`: 0.848 m to the front, 0.159 m to the rear, 0.32 m to each side) decides contact. The owner's limits (`limits/safety_limits.json`: 0.95 m, 0.25 m, 0.40 m; 1.03 m radius for a turn on the spot; no opening under 0.80 m) are checked at every step; bodies inside the box are reported, without a limit yet.
-- Speed, acceleration and braking are **not measured yet**. `chair_assumptions.yaml` has the values of the scenes and the world model (1.2 m/s, 1.0 m/s² for both) and guesses for turning and delay. `--brake 0.5` runs a card with half the braking.
+- Speed, acceleration and braking are **not measured yet**. `chair_assumptions.yaml` has the values of the scenes and the world model (1.0 m/s² for both), the owner's limit of 1.5 m/s, and guesses for turning and delay. `--brake 0.5` runs a card with half the braking.
 - The scenes use a body of 1.1 m by 0.7 m and a mover that is instantly at full speed. Both differ here.
 
 ## 9. Networks

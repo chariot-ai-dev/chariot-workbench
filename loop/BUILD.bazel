@@ -1,0 +1,28 @@
+# The drawn worlds as sources, for the chair's system build: they need chariot-contracts (chair/chair.hh, numbers.hh), which this repository does not
+# depend on, so who composes them compiles them (chariot, sim/chairworld). The loop itself is built by build.sh. Simulation only, never in a product.
+load("@rules_cc//cc:defs.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+cc_library(
+    name = "world_headers",
+    hdrs = ["src/hall.hh", "src/rng.hh", "src/stages.hh", "src/sweep.hh", "src/watch.hh", "src/world.hh"],
+    include_prefix = "loop",
+    strip_include_prefix = "src",
+)
+
+filegroup(
+    name = "world_sources",
+    srcs = [
+        "src/drawn.cc",
+        "src/hall.cc",
+        "src/hall.hh",
+        "src/perception.cc",
+        "src/rng.hh",
+        "src/stages.hh",
+        "src/sweep.hh",
+        "src/watch.cc",
+        "src/watch.hh",
+        "src/world.hh",
+    ],
+)

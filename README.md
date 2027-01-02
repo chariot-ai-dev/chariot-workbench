@@ -21,6 +21,7 @@ V1 simulation workbench with CARLA: harness, plants, truth, scenarios, nightly.
 | `adapters/` | CARLA camera to camingest view |
 | `capture/` | simulator capture, writing the contracts recording schema |
 | `sumo/` | the chair's rules in SUMO: network, motion, judge ([README](sumo/README.md)) |
+| `cockpit/` | the chair in CARLA under a person's hand, from a browser ([README](cockpit/README.md)) |
 | `cards/` | scenario cards; `cards/sumo/` for SUMO |
 | `road/` | road domain used by the car decision stack |
 | `devviz/` | developer visualization (XVIZ/streetscape) |
