@@ -14,11 +14,14 @@ person:
   - {t: 0, atom: "goal_reach(c61_11)"}
 signals:
   program: {xw: [[0, cars], [4, walk], [26, clear], [32, cars]]}
+# 3.5 s (tick 7) at 1.5 m/s: told to go from tick 2; the planner's speed step is then 1.5 / 5 = 0.3 m/s (two are more than 1.0 m/s2 braking
+# sheds in a 0.5 s tick), whole 0.075 m bins stop it 3 cm short of the 0.48 m, outside the window that ends the leg at once, and it says so
+# after 2 ticks told to go and not moving. At 1.2 m/s the step was 0.48 m/s, it stopped inside the window, and it was 3.0 s.
 rules_expect:
   cards: [rss, leg]
   rss: {violations: 0, collisions: 0}
-  leg: {ends: crossing, zone: sw_s, by_tick: 6}
-expect: {verdict: pass, hands_over: {why: crossing, by_s: 3.0}}
+  leg: {ends: crossing, zone: sw_s, by_tick: 7}
+expect: {verdict: pass, hands_over: {why: crossing, by_s: 3.5}}
 cases:
   - id: runs-30-near
     cars: [{id: late, lane: e_0, sight_m: 60.0, speed_mps: 8.33, at_light: runs, when: {t: 4.1}}]

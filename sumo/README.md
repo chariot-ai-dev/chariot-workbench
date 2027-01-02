@@ -48,7 +48,7 @@ In S1 the goal is across the street and a car runs the light. "Golden" is chario
 | nav holds | - | - | 8-9 | differs |
 | planner holds, time 2 | - | - | 10-39 | differs |
 
-The numbers are decisions, 0.5 s each. The chair starts 1.5 m from the road, drives up to it, stops and hands over; the light and the car change nothing. The hand-over comes later than in the golden record because there the chair is at full speed at once, while ours speeds up with 1.0 m/s² after a delay of 0.1 s. In SUMO the last 4 cm are rolled at 0.08 m/s, which the rules read as blocked: `nav` takes the controls for two decisions after the hand-over and gives them back. Whoever holds them then, no command comes (`idle`).
+The numbers are decisions, 0.5 s each. The chair starts 1.5 m from the road, drives up to it, stops and hands over; the light and the car change nothing. The hand-over comes later than in the golden record because there the chair is at full speed at once, while ours starts after a delay of 0.1 s and on this short way drives at 0.3 m/s, the planner's first speed step. It stops 3 cm short of where the planner without SUMO does, because the planner stops in whole steps of 0.075 m.
 
 ## 3. What the bench shows
 
@@ -56,16 +56,16 @@ The numbers are decisions, 0.5 s each. The chair starts 1.5 m from the road, dri
 
 | card | before the rule | now |
 |---|---|---|
-| S1: a car runs the light | waited, then crossed | stops 0.48 m before the road, hands over |
-| `late-car`, 12 cars that come into view while the chair would cross | stood in the car's lane in all 12, contact in 3 | the same: 0.52 m, hands over |
+| S1: a car runs the light | waited, then crossed | stops 0.55 m before the road, hands over |
+| `late-car`, 12 cars that come into view while the chair would cross | stood in the car's lane in all 12, contact in 3 | the same: 0.55 m, hands over |
 | `second-car`, 2 cases | one entered after the walk had ended | the same |
-| `approach`, 17 m along the kerb at full speed, then the turn to the crossing | not tested | 0.39 m, hands over |
+| `approach`, 17 m along the kerb at full speed, then the turn to the crossing | not tested | 0.36 m, hands over |
 
 Before a road the chair stands with at least 0.35 m, the full room and half a cell for a badly known edge, and `check.sh` holds the cases of this table to that. Beside a road it may use less, and is slower there: 0.5 m/s, then 0.2 m/s, then it stops (chariot-intent, `behaviour/ROAD.md`). The last check before every command rolls the chair forward with the function that also moves it in this bench (`Drive` in chariot-intent, `world/swept.py`): where the rules say it will stop is where it stops here. So this bench cannot find an error in that function; `tests/test_bench.py` compares it with the distances physics gives.
 
-In S1 and `second-car` the hand-over comes at 3.5 s, one decision later than before 2026-12-30: the line ends 5 cm earlier, and the last centimetres are rolled at 0.08 m/s.
+In S1 and `second-car` the chair hands over at 3.0 s, as soon as it stands for the crossing's traffic. In the late-car cards walk is on and it hands over at 3.5 s, after two decisions told to go and not moving (`late-car.yaml`).
 
-With half of the assumed braking, unknown to the rules, `approach` ends 0.32 m before the road, S1 0.47 m, and `turn` still passes. These are three cards; chariot-intent's random test shows more (`behaviour/ROAD.md`). The real chair's braking must be measured.
+With half of the assumed braking, unknown to the rules, `approach` ends 0.41 m before the road, S1 0.45 m with its hand-over 0.5 s over the card's time, and `turn` still passes. These are three cards; chariot-intent's random test shows more (`behaviour/ROAD.md`). The real chair's braking must be measured.
 
 **What the first version of this table did not show.** These cards drive straight up to a crossing. None turned on the spot beside a kerb, and a review broke the rule in this bench with such a turn: goal behind the chair, front 0.24 m from the kerb, 0.11 m onto the road. The rules checked the turn about the middle of the outline, but the chair turns about its rear axle, starts late and turns on after the stop. The card `turn` has the review's three starts, which now turn away from the kerb first, and one that has no way round. One of the three was moved 8 cm away from the kerb: as near as it was, no start is taken any more. The rules now check each movement to its end, and every command last.
 

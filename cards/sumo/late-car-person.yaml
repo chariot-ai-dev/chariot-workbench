@@ -19,10 +19,11 @@ drives:
   - {from: 8, until: 24, path: [[61.5, 11.5]], v: 1.2}
 signals:
   program: {xw: [[0, cars], [4, walk], [28, clear], [34, cars]]}
+# By 3.5 s, tick 7: derived in late-car.yaml.
 rules_expect:
   cards: [leg]
-  leg: {ends: crossing, zone: sw_s, by_tick: 6}
-expect: {verdict: pass, hands_over: {why: crossing, by_s: 3.0}, destination_by_s: 30.0}
+  leg: {ends: crossing, zone: sw_s, by_tick: 7}
+expect: {verdict: pass, hands_over: {why: crossing, by_s: 3.5}, destination_by_s: 30.0}
 cases:
   - id: runs-30-near
     cars: [{id: late, lane: e_0, sight_m: 60.0, speed_mps: 8.33, at_light: runs, when: {zone: xw, by_m: 1.0}}]
@@ -58,4 +59,4 @@ cases:
       - {from: 8, until: 18, path: [[61.5, 3.0]], v: 1.2}
       - {from: 18, until: 34, path: [[61.5, 11.5]], v: 1.2}
     cars: [{id: late, lane: e_0, sight_m: 60.0, speed_mps: 11.11, at_light: runs, when: {t: 3.0}}]
-    expect: {verdict: pass, hands_over: {why: crossing, by_s: 3.0}, destination_by_s: 36.0, brake_asked_while_person_drives: true}
+    expect: {verdict: pass, hands_over: {why: crossing, by_s: 3.5}, destination_by_s: 36.0, brake_asked_while_person_drives: true}
